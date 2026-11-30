@@ -1,5 +1,5 @@
 /* PETZY Dedicated Hospital Administrator Login Portal (Separated from Customer UI) */
-import { loginUser, loginAsAdmin, getCurrentUser, isAdmin, getRememberedEmail } from '../../services/auth.js';
+import { loginUser, getCurrentUser, isAdmin } from '../../services/auth.js';
 import { showToast } from '../../components/toast.js';
 import { renderBackButton } from '../../components/back-button.js';
 
@@ -11,8 +11,6 @@ export function renderAdminLogin() {
     }, 10);
     return `<div class="auth-page-wrapper"><p>Verifying administrative credentials...</p></div>`;
   }
-
-  const rememberedEmail = getRememberedEmail();
 
   return `
     <div class="auth-page-wrapper animate-fade-up" style="background: linear-gradient(135deg, rgba(23, 74, 58, 0.08) 0%, rgba(255, 249, 240, 1) 100%); min-height: calc(100vh - 84px); display: flex; align-items: center; justify-content: center; padding: 2.5rem 1rem;">
@@ -46,7 +44,7 @@ export function renderAdminLogin() {
             <label class="form-label" for="admin-login-email" style="font-size: 0.85rem; font-weight: 700; color: var(--color-forest-green);">
               <i class="fa-solid fa-envelope" style="margin-right: 0.3rem; color: var(--color-forest-green);"></i> Hospital Staff Email *
             </label>
-            <input type="email" id="admin-login-email" class="form-input" placeholder="admin@petzy.com" required value="${rememberedEmail && rememberedEmail.includes('admin') ? rememberedEmail : 'admin@petzy.com'}">
+            <input type="email" id="admin-login-email" class="form-input" placeholder="admin@petzy.com" required autocomplete="username" value="">
           </div>
 
           <div class="form-group">
@@ -54,7 +52,7 @@ export function renderAdminLogin() {
               <i class="fa-solid fa-key" style="margin-right: 0.3rem; color: var(--color-forest-green);"></i> Administrative Access Key *
             </label>
             <div class="password-input-wrap">
-              <input type="password" id="admin-login-password" class="form-input" placeholder="••••••••" required value="admin123">
+              <input type="password" id="admin-login-password" class="form-input" placeholder="••••••••" required autocomplete="current-password" value="">
               <button type="button" class="password-toggle-btn" id="admin-login-pwd-toggle" aria-label="Toggle password visibility">
                 <i class="fa-solid fa-eye"></i>
               </button>
@@ -63,7 +61,7 @@ export function renderAdminLogin() {
 
           <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; margin-bottom: 1.5rem;">
             <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: var(--color-charcoal-muted);">
-              <input type="checkbox" id="admin-login-remember-me" checked style="accent-color: var(--color-forest-green);">
+              <input type="checkbox" id="admin-login-remember-me" style="accent-color: var(--color-forest-green);">
               <span>Keep session authenticated</span>
             </label>
           </div>
@@ -73,17 +71,6 @@ export function renderAdminLogin() {
             <span>Authenticate Administrative Access</span>
           </button>
         </form>
-
-        <!-- Quick 1-Click Evaluation Access -->
-        <div class="quick-demo-login-box" style="margin-top: 1.5rem; background: var(--color-warm-white); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 1rem;">
-          <p style="font-size: 0.78rem; color: var(--color-charcoal-muted); margin: 0 0 0.6rem; font-weight: 600; text-align: center;">
-            <i class="fa-solid fa-shield-check" style="color: var(--color-forest-green); margin-right: 0.3rem;"></i> Evaluation Mode • 1-Click Admin Access
-          </p>
-          <button type="button" class="demo-login-btn" id="quick-admin-login-btn" style="background: var(--color-forest-green); color: var(--color-warm-cream); border-color: var(--color-forest-green); width: 100%; justify-content: center;">
-            <i class="fa-solid fa-user-shield" style="color: var(--color-soft-coral);"></i>
-            <span>Sign In as Chief Administrator (Dr. Marcus Vance)</span>
-          </button>
-        </div>
 
         <div style="text-align: center; margin-top: 1.5rem; font-size: 0.85rem; color: var(--color-charcoal-muted); border-top: 1px solid var(--color-border-subtle); padding-top: 1rem;">
           <a href="#/" style="color: var(--color-forest-green); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;">
@@ -103,7 +90,6 @@ export function setupAdminLoginEvents() {
   const pwdInput = document.getElementById('admin-login-password');
   const pwdToggle = document.getElementById('admin-login-pwd-toggle');
   const rememberCheckbox = document.getElementById('admin-login-remember-me');
-  const quickAdminBtn = document.getElementById('quick-admin-login-btn');
 
   // Password visibility toggle
   pwdToggle?.addEventListener('click', () => {
@@ -142,14 +128,5 @@ export function setupAdminLoginEvents() {
     } catch (err) {
       showToast(err.message || 'Authentication failed.', 'coral', 'fa-solid fa-triangle-exclamation');
     }
-  });
-
-  // 1-Click Admin Demo Login
-  quickAdminBtn?.addEventListener('click', () => {
-    const user = loginAsAdmin();
-    showToast(`Administrator session verified for ${user.name}.`, 'sage', 'fa-solid fa-shield-halved');
-    setTimeout(() => {
-      window.location.hash = '#/admin/dashboard';
-    }, 400);
   });
 }
