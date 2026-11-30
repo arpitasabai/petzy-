@@ -44,7 +44,7 @@ export function renderAdminLogin() {
             <label class="form-label" for="admin-login-email" style="font-size: 0.85rem; font-weight: 700; color: var(--color-forest-green);">
               <i class="fa-solid fa-envelope" style="margin-right: 0.3rem; color: var(--color-forest-green);"></i> Hospital Staff Email *
             </label>
-            <input type="email" id="admin-login-email" class="form-input" placeholder="admin@petzy.com" required autocomplete="username" value="">
+            <input type="email" id="admin-login-email" class="form-input" required autocomplete="username" value="">
           </div>
 
           <div class="form-group">
@@ -52,7 +52,7 @@ export function renderAdminLogin() {
               <i class="fa-solid fa-key" style="margin-right: 0.3rem; color: var(--color-forest-green);"></i> Administrative Access Key *
             </label>
             <div class="password-input-wrap">
-              <input type="password" id="admin-login-password" class="form-input" placeholder="••••••••" required autocomplete="current-password" value="">
+              <input type="password" id="admin-login-password" class="form-input" required autocomplete="current-password" value="">
               <button type="button" class="password-toggle-btn" id="admin-login-pwd-toggle" aria-label="Toggle password visibility">
                 <i class="fa-solid fa-eye"></i>
               </button>
