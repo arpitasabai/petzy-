@@ -1,0 +1,114 @@
+{
+  "usr_e2e_a": [
+    {
+      "id": "addr_1798281736076_59d0eb",
+      "userId": "usr_e2e_a",
+      "label": "Home",
+      "fullName": "Test User",
+      "phone": "9876543210",
+      "street": "123 Paw St",
+      "city": "Bengaluru",
+      "state": "KA",
+      "pincode": "560001",
+      "isDefault": true
+    }
+  ],
+  "cust-e2e": [
+    {
+      "id": "addr_1798439178322_946106",
+      "userId": "cust-e2e",
+      "label": "Home",
+      "fullName": "Test Customer",
+      "phone": "9999999999",
+      "street": "123 Pet St",
+      "city": "Bengaluru",
+      "state": "KA",
+      "pincode": "560001",
+      "isDefault": true
+    }
+  ],
+  "cust-e2e-1798439368953": [
+    {
+      "id": "addr_1798439369231_4e2b7a",
+      "userId": "cust-e2e-1798439368953",
+      "label": "Home",
+      "fullName": "Test Customer",
+      "phone": "9999999999",
+      "street": "123 Pet St",
+      "city": "Bengaluru",
+      "state": "KA",
+      "pincode": "560001",
+      "isDefault": true
+    }
+  ],
+  "cust-e2e-1798439387628": [
+    {
+      "id": "addr_1798439387898_32601e",
+      "userId": "cust-e2e-1798439387628",
+      "label": "Home",
+      "fullName": "Test Customer",
+      "phone": "9999999999",
+      "street": "123 Pet St",
+      "city": "Bengaluru",
+      "state": "KA",
+      "pincode": "560001",
+      "isDefault": true
+    }
+  ],
+  "cust-e2e-1798439413832": [
+    {
+      "id": "addr_1798439414216_0ada26",
+      "userId": "cust-e2e-1798439413832",
+      "label": "Home",
+      "fullName": "Test Customer",
+      "phone": "9999999999",
+      "street": "123 Pet St",
+      "city": "Bengaluru",
+      "state": "KA",
+      "pincode": "560001",
+      "isDefault": true
+    }
+  ],
+  "cust-e2e-1798439441728": [
+    {
+      "id": "addr_1798439442036_a30887",
+      "userId": "cust-e2e-1798439441728",
+      "label": "Home",
+      "fullName": "Test Customer",
+      "phone": "9999999999",
+      "street": "123 Pet St",
+      "city": "Bengaluru",
+      "state": "KA",
+      "pincode": "560001",
+      "isDefault": true
+    }
+  ],
+  "cust-e2e-1798439491252": [
+    {
+      "id": "addr_1798439491538_33650b",
+      "userId": "cust-e2e-1798439491252",
+      "label": "Home",
+      "fullName": "Test Customer",
+      "phone": "9999999999",
+      "street": "123 Pet St",
+      "city": "Bengaluru",
+      "state": "KA",
+      "pincode": "560001",
+      "isDefault": true
+    }
+  ],
+  "usr_samantha_hayes_01": [
+    {
+      "id": "addr_1798440170947_e9d691",
+      "userId": "usr_samantha_hayes_01",
+      "label": "Home",
+      "fullName": "Arpita",
+      "phone": "8373728433",
+      "street": "452 MG Road, Indiranagar",
+      "city": "New Delhi",
+      "state": "Delhi",
+      "pincode": "110078",
+      "isDefault": true
+    }
+  ]
+}

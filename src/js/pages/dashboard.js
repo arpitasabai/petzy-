@@ -7,6 +7,31 @@ import { openPaymentReceiptModal } from '../components/payment-receipt-modal.js'
 import { renderBackButton } from '../components/back-button.js';
 import { showToast } from '../components/toast.js';
 import { renderIntlPhoneInput, getIntlPhoneValue } from '../components/phone-input.js';
+import {
+  fetchOrders,
+  cancelOrder,
+  reorderOrder,
+  syncWishlistFromBackend,
+  getWishlistIds,
+  toggleWishlistItem,
+  moveWishlistItemToCart,
+  fetchAddresses,
+  createAddress,
+  updateAddress,
+  deleteAddress
+} from '../services/shop-state.js';
+import { fetchProducts } from '../services/product-api.js';
+import { formatINR } from '../pet-shop/components/shop-cards.js';
+
+const VALID_DASH_TABS = [
+  'overview',
+  'pets',
+  'appointments',
+  'profile',
+  'shop-orders',
+  'shop-wishlist',
+  'shop-addresses'
+];
 
 let activeTab = 'overview';
 let activeSpeciesFilter = 'all';
@@ -64,7 +89,7 @@ export function renderDashboard() {
   const fullHash = window.location.hash || '';
   if (fullHash.includes('tab=')) {
     const requestedTab = fullHash.split('tab=')[1]?.split('&')[0]?.toLowerCase();
-    if (['overview', 'pets', 'appointments', 'profile'].includes(requestedTab)) {
+    if (VALID_DASH_TABS.includes(requestedTab)) {
       activeTab = requestedTab;
     }
   } else if (fullHash === '#/dashboard' || fullHash === '#/dashboard/') {
@@ -141,6 +166,27 @@ export function renderDashboard() {
                 <span>Profile & Settings</span>
               </div>
             </button>
+
+            <button type="button" class="dashboard-nav-item ${activeTab === 'shop-orders' ? 'active' : ''}" data-tab="shop-orders" onclick="window.petzySwitchTab('shop-orders')">
+              <div class="dashboard-nav-item-content">
+                <i class="fa-solid fa-box"></i>
+                <span>Shop Orders</span>
+              </div>
+            </button>
+
+            <button type="button" class="dashboard-nav-item ${activeTab === 'shop-wishlist' ? 'active' : ''}" data-tab="shop-wishlist" onclick="window.petzySwitchTab('shop-wishlist')">
+              <div class="dashboard-nav-item-content">
+                <i class="fa-solid fa-heart"></i>
+                <span>My Wishlist</span>
+              </div>
+            </button>
+
+            <button type="button" class="dashboard-nav-item ${activeTab === 'shop-addresses' ? 'active' : ''}" data-tab="shop-addresses" onclick="window.petzySwitchTab('shop-addresses')">
+              <div class="dashboard-nav-item-content">
+                <i class="fa-solid fa-location-dot"></i>
+                <span>Saved Addresses</span>
+              </div>
+            </button>
           </nav>
         </div>
 
@@ -195,6 +241,9 @@ function getTabTitle(tab) {
     case 'pets': return 'My Pets & Family';
     case 'appointments': return 'Appointment History';
     case 'profile': return 'Account & Profile Settings';
+    case 'shop-orders': return 'Pet Shop Orders';
+    case 'shop-wishlist': return 'My Wishlist';
+    case 'shop-addresses': return 'Saved Delivery Addresses';
     default: return 'Customer Dashboard';
   }
 }
@@ -205,6 +254,9 @@ function getTabSubtitle(tab, userName) {
     case 'pets': return 'Manage your registered pets, medical profiles, and immunization schedules.';
     case 'appointments': return 'Review scheduled wellness visits, past diagnostic appointments, and doctor care summaries.';
     case 'profile': return 'Update your contact details, emergency phone numbers, and security credentials.';
+    case 'shop-orders': return 'Track your Pet Shop deliveries, view order details, cancel eligible orders, or reorder.';
+    case 'shop-wishlist': return 'Your favourite PETZY Pet Shop products saved for later.';
+    case 'shop-addresses': return 'Manage your saved shipping addresses for faster Pet Shop checkout.';
     default: return 'PETZY Veterinary Care';
   }
 }
@@ -219,6 +271,12 @@ function renderTabContent(tab, user, pets, appointments, totalPets, upcomingAppt
       return renderAppointmentsTab(appointments);
     case 'profile':
       return renderProfileTab(user);
+    case 'shop-orders':
+      return `<div id="dash-shop-orders-container" class="dash-card" style="padding: 1.5rem;"><div class="shop-loading-box"><i class="fa-solid fa-spinner fa-spin"></i> Loading your Pet Shop orders...</div></div>`;
+    case 'shop-wishlist':
+      return `<div id="dash-shop-wishlist-container" class="dash-card" style="padding: 1.5rem;"><div class="shop-loading-box"><i class="fa-solid fa-spinner fa-spin"></i> Loading your wishlist...</div></div>`;
+    case 'shop-addresses':
+      return `<div id="dash-shop-addresses-container" class="dash-card" style="padding: 1.5rem;"><div class="shop-loading-box"><i class="fa-solid fa-spinner fa-spin"></i> Loading your saved addresses...</div></div>`;
     default:
       return renderOverviewTab(user, pets, appointments, totalPets, upcomingAppts, completedAppts, totalVaccinations);
   }
@@ -828,7 +886,7 @@ export function setupDashboardEvents() {
 
   // Global window helpers for in-tab button clicks
   window.petzySwitchTab = (tabName) => {
-    if (['overview', 'pets', 'appointments', 'profile'].includes(tabName)) {
+    if (VALID_DASH_TABS.includes(tabName)) {
       activeTab = tabName;
       const targetHash = `#/dashboard?tab=${tabName}`;
       if (window.location.hash !== targetHash) {
@@ -838,6 +896,14 @@ export function setupDashboardEvents() {
       }
     }
   };
+
+  if (activeTab === 'shop-orders') {
+    mountDashShopOrders();
+  } else if (activeTab === 'shop-wishlist') {
+    mountDashShopWishlist();
+  } else if (activeTab === 'shop-addresses') {
+    mountDashShopAddresses();
+  }
 
   window.petzyFilterSpecies = (species) => {
     activeSpeciesFilter = species;
@@ -1186,4 +1252,315 @@ export function openProfilePictureModal(currentAvatar, onUpdate, onRemove) {
     };
     reader.readAsDataURL(file);
   }
+}
+
+
+/* ====================================================
+   PET SHOP DASHBOARD TABS (Orders, Wishlist, Addresses)
+   ==================================================== */
+async function mountDashShopOrders() {
+  const host = document.getElementById('dash-shop-orders-container');
+  if (!host) return;
+
+  try {
+    const orders = await fetchOrders();
+    if (!orders.length) {
+      host.innerHTML = `
+        <div class="shop-empty-state" style="text-align:center;padding:2.5rem 1rem;">
+          <i class="fa-solid fa-box-open" style="font-size:2.4rem;color:#234D3C;margin-bottom:0.75rem;"></i>
+          <h3>No Pet Shop Orders Yet</h3>
+          <p style="color:#4E6058;margin-bottom:1rem;">You haven't placed any Pet Shop orders yet.</p>
+          <a href="#/pet-shop" class="btn btn-teal">Explore Pet Shop</a>
+        </div>
+      `;
+      return;
+    }
+
+    host.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.75rem;">
+        <h3 style="margin:0;color:var(--color-forest-green);">Your Pet Shop Orders (${orders.length})</h3>
+        <a href="#/pet-shop/orders" class="btn btn-outline" style="font-size:0.85rem;">Full Orders Page →</a>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:0.9rem;">
+        ${orders
+          .map((o) => {
+            const items = Array.isArray(o.items) ? o.items : [];
+            const canCancel = ['Placed', 'Confirmed'].includes(o.status);
+            return `
+              <div style="border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:1rem 1.15rem;background:#fff;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.55rem;">
+                  <div>
+                    <strong style="color:var(--color-forest-green);">${o.id}</strong>
+                    <span style="font-size:0.82rem;color:var(--color-charcoal-muted);margin-left:0.5rem;">
+                      ${o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' }) : ''}
+                    </span>
+                  </div>
+                  <div style="display:flex;gap:0.5rem;align-items:center;">
+                    <span class="dashboard-nav-pill" style="background:var(--color-sage-green-soft);color:var(--color-forest-green);">${o.status || 'Placed'}</span>
+                    <strong style="color:var(--color-forest-green);">${formatINR(o.totalAmount ?? o.total ?? 0)}</strong>
+                  </div>
+                </div>
+                <div style="font-size:0.88rem;color:var(--color-charcoal-muted);margin-bottom:0.75rem;">
+                  ${items.map((it) => `${it.quantity} × ${it.name}`).join(', ')}
+                </div>
+                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                  <a href="#/pet-shop/orders/${encodeURIComponent(o.id)}" class="btn btn-teal" style="font-size:0.8rem;padding:0.42rem 0.85rem;">Track &amp; Details</a>
+                  <button type="button" class="btn btn-outline js-dash-reorder" data-order-id="${o.id}" style="font-size:0.8rem;padding:0.42rem 0.85rem;">Reorder</button>
+                  ${
+                    canCancel
+                      ? `<button type="button" class="btn btn-outline js-dash-cancel-order" data-order-id="${o.id}" style="font-size:0.8rem;padding:0.42rem 0.85rem;color:#C0392B;border-color:#F5B7B1;">Cancel</button>`
+                      : ''
+                  }
+                </div>
+              </div>
+            `;
+          })
+          .join('')}
+      </div>
+    `;
+
+    host.querySelectorAll('.js-dash-reorder').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await reorderOrder(btn.getAttribute('data-order-id'));
+          showToast('Items added to your cart!', 'sage', 'fa-solid fa-bag-shopping');
+          window.location.hash = '#/pet-shop/cart';
+        } catch (err) {
+          showToast(err.message || 'Could not reorder items.', 'coral', 'fa-solid fa-triangle-exclamation');
+        }
+      });
+    });
+
+    host.querySelectorAll('.js-dash-cancel-order').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const oid = btn.getAttribute('data-order-id');
+        if (!window.confirm(`Cancel order ${oid}?`)) return;
+        try {
+          await cancelOrder(oid);
+          showToast(`Order ${oid} cancelled.`, 'sage', 'fa-solid fa-circle-check');
+          mountDashShopOrders();
+        } catch (err) {
+          showToast(err.message || 'Could not cancel order.', 'coral', 'fa-solid fa-triangle-exclamation');
+        }
+      });
+    });
+  } catch (err) {
+    host.innerHTML = `<p style="color:#C0392B;">Failed to load orders: ${err.message}</p>`;
+  }
+}
+
+async function mountDashShopWishlist() {
+  const host = document.getElementById('dash-shop-wishlist-container');
+  if (!host) return;
+
+  try {
+    await syncWishlistFromBackend();
+    const ids = getWishlistIds();
+    const allProducts = await fetchProducts();
+    const products = allProducts.filter((p) => ids.includes(p.id));
+
+    if (!products.length) {
+      host.innerHTML = `
+        <div class="shop-empty-state" style="text-align:center;padding:2.5rem 1rem;">
+          <i class="fa-regular fa-heart" style="font-size:2.4rem;color:#EF806F;margin-bottom:0.75rem;"></i>
+          <h3>Your Wishlist is Empty</h3>
+          <p style="color:#4E6058;margin-bottom:1rem;">Save your favourite pet products while browsing the Pet Shop.</p>
+          <a href="#/pet-shop" class="btn btn-teal">Browse Pet Shop</a>
+        </div>
+      `;
+      return;
+    }
+
+    host.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.75rem;">
+        <h3 style="margin:0;color:var(--color-forest-green);">Saved Products (${products.length})</h3>
+        <a href="#/pet-shop/wishlist" class="btn btn-outline" style="font-size:0.85rem;">Open Wishlist Page →</a>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem;">
+        ${products
+          .map(
+            (p) => `
+          <div style="border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:0.9rem;background:#fff;display:flex;flex-direction:column;gap:0.5rem;">
+            <a href="#/pet-shop/product/${encodeURIComponent(p.id)}" style="display:block;height:140px;text-align:center;background:#FFF9F2;border-radius:var(--radius-md);padding:0.5rem;">
+              <img src="${p.image}" alt="${p.name}" style="width:100%;height:100%;object-fit:contain;" />
+            </a>
+            <small style="color:var(--color-charcoal-muted);font-weight:700;">${p.brand || 'PETZY'}</small>
+            <a href="#/pet-shop/product/${encodeURIComponent(p.id)}" style="font-weight:700;color:var(--color-forest-green);text-decoration:none;font-size:0.92rem;">${p.name}</a>
+            <strong style="color:var(--color-forest-green);">${formatINR(p.price)}</strong>
+            <div style="display:flex;gap:0.45rem;margin-top:auto;padding-top:0.35rem;">
+              <button type="button" class="btn btn-teal js-dash-wish-move" data-pid="${p.id}" style="flex:1;font-size:0.78rem;padding:0.42rem 0.5rem;">Move to Cart</button>
+              <button type="button" class="btn btn-outline js-dash-wish-remove" data-pid="${p.id}" style="font-size:0.78rem;padding:0.42rem 0.6rem;color:#C0392B;border-color:#F5B7B1;" title="Remove">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+          </div>
+        `
+          )
+          .join('')}
+      </div>
+    `;
+
+    host.querySelectorAll('.js-dash-wish-move').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await moveWishlistItemToCart(btn.getAttribute('data-pid'));
+          showToast('Moved to cart!', 'sage', 'fa-solid fa-bag-shopping');
+          mountDashShopWishlist();
+        } catch (err) {
+          showToast(err.message || 'Could not move to cart.', 'coral', 'fa-solid fa-triangle-exclamation');
+        }
+      });
+    });
+
+    host.querySelectorAll('.js-dash-wish-remove').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await toggleWishlistItem(btn.getAttribute('data-pid'));
+          showToast('Removed from wishlist.', 'sage', 'fa-solid fa-heart-crack');
+          mountDashShopWishlist();
+        } catch (err) {
+          showToast(err.message || 'Could not remove item.', 'coral', 'fa-solid fa-triangle-exclamation');
+        }
+      });
+    });
+  } catch (err) {
+    host.innerHTML = `<p style="color:#C0392B;">Failed to load wishlist: ${err.message}</p>`;
+  }
+}
+
+async function mountDashShopAddresses() {
+  const host = document.getElementById('dash-shop-addresses-container');
+  if (!host) return;
+
+  let editingId = null;
+  let showForm = false;
+
+  const renderAddrs = async () => {
+    try {
+      const addresses = await fetchAddresses();
+      const editingAddr = editingId ? addresses.find((a) => a.id === editingId) : null;
+
+      host.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.75rem;">
+          <h3 style="margin:0;color:var(--color-forest-green);">Saved Delivery Addresses (${addresses.length})</h3>
+          <button type="button" id="dash-toggle-addr-form" class="btn btn-teal" style="font-size:0.85rem;">
+            <i class="fa-solid ${showForm ? 'fa-xmark' : 'fa-plus'}"></i>
+            <span>${showForm ? 'Cancel' : 'Add New Address'}</span>
+          </button>
+        </div>
+
+        ${
+          showForm
+            ? `
+          <form id="dash-addr-form" style="background:#FFF9F2;border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:1.1rem;margin-bottom:1.1rem;">
+            <h4 style="margin-top:0;color:var(--color-forest-green);">${editingAddr ? 'Edit Address' : 'New Delivery Address'}</h4>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0.75rem;">
+              <input type="text" id="dash-addr-name" class="form-input" placeholder="Full Name *" required value="${editingAddr?.fullName || ''}" />
+              <input type="tel" id="dash-addr-phone" class="form-input" placeholder="Phone Number *" required value="${editingAddr?.phone || ''}" />
+              <input type="text" id="dash-addr-street" class="form-input" placeholder="Street / House No. / Area *" required value="${editingAddr?.street || ''}" />
+              <input type="text" id="dash-addr-city" class="form-input" placeholder="City *" required value="${editingAddr?.city || ''}" />
+              <input type="text" id="dash-addr-state" class="form-input" placeholder="State *" required value="${editingAddr?.state || ''}" />
+              <input type="text" id="dash-addr-pincode" class="form-input" placeholder="PIN Code *" required value="${editingAddr?.pincode || ''}" />
+              <select id="dash-addr-label" class="form-input">
+                <option value="Home" ${editingAddr?.label === 'Home' ? 'selected' : ''}>Home</option>
+                <option value="Work" ${editingAddr?.label === 'Work' ? 'selected' : ''}>Work</option>
+                <option value="Other" ${editingAddr?.label === 'Other' ? 'selected' : ''}>Other</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-teal" style="margin-top:0.85rem;">${editingAddr ? 'Update Address' : 'Save Address'}</button>
+          </form>
+        `
+            : ''
+        }
+
+        ${
+          addresses.length
+            ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0.9rem;">
+                ${addresses
+                  .map(
+                    (addr) => `
+                  <div style="border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:1rem;background:#fff;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
+                      <strong style="color:var(--color-forest-green);">${addr.fullName}</strong>
+                      <span class="dashboard-nav-pill" style="background:var(--color-sage-green-soft);color:var(--color-forest-green);">${addr.label || 'Home'}</span>
+                    </div>
+                    <p style="font-size:0.86rem;color:var(--color-charcoal-muted);margin:0 0 0.35rem;">
+                      ${addr.street}, ${addr.city}, ${addr.state} - ${addr.pincode}
+                    </p>
+                    <p style="font-size:0.84rem;color:var(--color-charcoal-muted);margin:0 0 0.75rem;">
+                      <i class="fa-solid fa-phone"></i> ${addr.phone}
+                    </p>
+                    <div style="display:flex;gap:0.5rem;">
+                      <button type="button" class="btn btn-outline js-dash-edit-addr" data-id="${addr.id}" style="font-size:0.78rem;padding:0.35rem 0.75rem;">Edit</button>
+                      <button type="button" class="btn btn-outline js-dash-del-addr" data-id="${addr.id}" style="font-size:0.78rem;padding:0.35rem 0.75rem;color:#C0392B;border-color:#F5B7B1;">Delete</button>
+                    </div>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>`
+            : `<p style="color:var(--color-charcoal-muted);">No saved delivery addresses yet. Click "Add New Address" to save one.</p>`
+        }
+      `;
+
+      document.getElementById('dash-toggle-addr-form')?.addEventListener('click', () => {
+        showForm = !showForm;
+        editingId = null;
+        renderAddrs();
+      });
+
+      host.querySelectorAll('.js-dash-edit-addr').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          editingId = btn.getAttribute('data-id');
+          showForm = true;
+          renderAddrs();
+        });
+      });
+
+      host.querySelectorAll('.js-dash-del-addr').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-id');
+          if (!window.confirm('Delete this saved address?')) return;
+          try {
+            await deleteAddress(id);
+            showToast('Address deleted.', 'sage', 'fa-solid fa-trash-can');
+            renderAddrs();
+          } catch (err) {
+            showToast(err.message || 'Could not delete address.', 'coral', 'fa-solid fa-triangle-exclamation');
+          }
+        });
+      });
+
+      document.getElementById('dash-addr-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+          fullName: document.getElementById('dash-addr-name')?.value.trim(),
+          phone: document.getElementById('dash-addr-phone')?.value.trim(),
+          street: document.getElementById('dash-addr-street')?.value.trim(),
+          city: document.getElementById('dash-addr-city')?.value.trim(),
+          state: document.getElementById('dash-addr-state')?.value.trim(),
+          pincode: document.getElementById('dash-addr-pincode')?.value.trim(),
+          label: document.getElementById('dash-addr-label')?.value || 'Home'
+        };
+        try {
+          if (editingId) {
+            await updateAddress(editingId, payload);
+            showToast('Address updated.', 'sage', 'fa-solid fa-circle-check');
+          } else {
+            await createAddress(payload);
+            showToast('Address saved.', 'sage', 'fa-solid fa-circle-check');
+          }
+          showForm = false;
+          editingId = null;
+          renderAddrs();
+        } catch (err) {
+          showToast(err.message || 'Could not save address.', 'coral', 'fa-solid fa-triangle-exclamation');
+        }
+      });
+    } catch (err) {
+      host.innerHTML = `<p style="color:#C0392B;">Failed to load addresses: ${err.message}</p>`;
+    }
+  };
+
+  renderAddrs();
 }

@@ -1,0 +1,704 @@
+[
+  {
+    "id": "ORD-7361575C",
+    "userId": "usr_e2e_a",
+    "items": [
+      {
+        "productId": "rc-mini-adult-2kg",
+        "brand": "Royal Canin",
+        "name": "Mini Adult Dry Dog Food",
+        "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/Frame_1707487412_a54f97a5-61ae-4f0a-96e6-ac4f83426cce.png?v=1767783711",
+        "variantLabel": "2 kg",
+        "price": 1899,
+        "mrp": 2140,
+        "quantity": 1,
+        "lineTotal": 1899
+      }
+    ],
+    "address": {
+      "id": "addr_1798281736076_59d0eb",
+      "userId": "usr_e2e_a",
+      "label": "Home",
+      "fullName": "Test User",
+      "phone": "9876543210",
+      "street": "123 Paw St",
+      "city": "Bengaluru",
+      "state": "KA",
+      "pincode": "560001",
+      "isDefault": true
+    },
+    "deliveryOption": "standard",
+    "pricing": {
+      "items": [
+        {
+          "productId": "rc-mini-adult-2kg",
+          "brand": "Royal Canin",
+          "name": "Mini Adult Dry Dog Food",
+          "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/Frame_1707487412_a54f97a5-61ae-4f0a-96e6-ac4f83426cce.png?v=1767783711",
+          "variantLabel": "2 kg",
+          "price": 1899,
+          "mrp": 2140,
+          "quantity": 1,
+          "lineTotal": 1899
+        }
+      ],
+      "mrpTotal": 2140,
+      "subtotal": 1899,
+      "productSavings": 241,
+      "couponDiscount": 380,
+      "appliedCoupon": "PAW20",
+      "deliveryFee": 0,
+      "totalAmount": 1519
+    },
+    "paymentMethod": "upi",
+    "paymentStatus": "Paid",
+    "paymentTransactionId": "TXN-E2E-1",
+    "status": "Cancelled",
+    "statusHistory": [
+      {
+        "status": "Placed",
+        "timestamp": 1798281736157,
+        "note": "Order placed successfully"
+      },
+      {
+        "status": "Cancelled",
+        "timestamp": 1798281736205,
+        "note": "Cancelled by customer"
+      }
+    ],
+    "createdAt": 1798281736157
+  },
+  {
+    "id": "ORD-3692959F",
+    "userId": "cust-e2e-1798439368953",
+    "customerEmail": "cust@test.com",
+    "customerName": "Test Customer",
+    "items": [
+      {
+        "productId": "prod-1798439369058-e263",
+        "brand": "PetzyTest",
+        "name": "E2E Test Chew",
+        "category": "toys-accessories",
+        "image": "/images/logo.png",
+        "variantLabel": "Standard",
+        "price": 449,
+        "mrp": 599,
+        "quantity": 3,
+        "lineTotal": 1347
+      }
+    ],
+    "address": {
+      "id": "addr_1798439369231_4e2b7a",
+      "userId": "cust-e2e-1798439368953",
+      "label": "Home",
+      "fullName": "Test Customer",
+      "phone": "9999999999",
+      "street": "123 Pet St",
+      "city": "Bengaluru",
+      "state": "KA",
+      "pincode": "560001",
+      "isDefault": true
+    },
+    "deliveryOption": "standard",
+    "pricing": {
+      "items": [
+        {
+          "productId": "prod-1798439369058-e263",
+          "brand": "PetzyTest",
+          "name": "E2E Test Chew",
+          "category": "toys-accessories",
+          "image": "/images/logo.png",
+          "variantLabel": "Standard",
+          "price": 449,
+          "mrp": 599,
+          "quantity": 3,
+          "lineTotal": 1347
+        }
+      ],
+      "mrpTotal": 1797,
+      "subtotal": 1347,
+      "productSavings": 450,
+      "couponDiscount": 0,
+      "appliedCoupon": null,
+      "deliveryFee": 0,
+      "totalAmount": 1347
+    },
+    "paymentMethod": "cod",
+    "paymentStatus": "Pending (COD)",
+    "paymentTransactionId": null,
+    "refundStatus": null,
+    "courierName": "",
+    "trackingNumber": "",
+    "status": "Cancelled",
+    "statusHistory": [
+      {
+        "status": "Placed",
+        "timestamp": 1798439369295,
+        "note": "Order placed successfully"
+      },
+      {
+        "status": "Cancelled",
+        "timestamp": 1798439369343,
+        "note": "E2E cancel restore"
+      }
+    ],
+    "createdAt": 1798439369295,
+    "updatedAt": 1798439369343
+  },
+  {
+    "id": "ORD-38794645",
+    "userId": "cust-e2e-1798439387628",
+    "customerEmail": "cust@test.com",
+    "customerName": "Test Customer",
+    "items": [
+      {
+        "productId": "prod-1798439387723-94b1",
+        "brand": "PetzyTest",
+        "name": "E2E Test Chew",
+        "category": "toys-accessories",
+        "image": "/images/logo.png",
+        "variantLabel": "Standard",
+        "price": 500,
+        "mrp": 599,
+        "quantity": 3,
+        "lineTotal": 1500
+      }
+    ],
+    "address": {
+      "id": "addr_1798439387898_32601e",
+      "userId": "cust-e2e-1798439387628",
+      "label": "Home",
+      "fullName": "Test Customer",
+      "phone": "9999999999",
+      "street": "123 Pet St",
+      "city": "Bengaluru",
+      "state": "KA",
+      "pincode": "560001",
+      "isDefault": true
+    },
+    "deliveryOption": "standard",
+    "pricing": {
+      "items": [
+        {
+          "productId": "prod-1798439387723-94b1",
+          "brand": "PetzyTest",
+          "name": "E2E Test Chew",
+          "category": "toys-accessories",
+          "image": "/images/logo.png",
+          "variantLabel": "Standard",
+          "price": 500,
+          "mrp": 599,
+          "quantity": 3,
+          "lineTotal": 1500
+        }
+      ],
+      "mrpTotal": 1797,
+      "subtotal": 1500,
+      "productSavings": 297,
+      "couponDiscount": 0,
+      "appliedCoupon": null,
+      "deliveryFee": 0,
+      "totalAmount": 1500
+    },
+    "paymentMethod": "cod",
+    "paymentStatus": "Pending (COD)",
+    "paymentTransactionId": null,
+    "refundStatus": null,
+    "courierName": "",
+    "trackingNumber": "",
+    "status": "Cancelled",
+    "statusHistory": [
+      {
+        "status": "Placed",
+        "timestamp": 1798439387946,
+        "note": "Order placed successfully"
+      },
+      {
+        "status": "Cancelled",
+        "timestamp": 1798439388001,
+        "note": "E2E cancel restore"
+      }
+    ],
+    "createdAt": 1798439387946,
+    "updatedAt": 1798439388001
+  },
+  {
+    "id": "ORD-41427279",
+    "userId": "cust-e2e-1798439413832",
+    "customerEmail": "cust@test.com",
+    "customerName": "Test Customer",
+    "items": [
+      {
+        "productId": "prod-1798439414023-6bde",
+        "brand": "PetzyTest",
+        "name": "E2E Test Chew",
+        "category": "toys-accessories",
+        "image": "/images/logo.png",
+        "variantLabel": "Standard",
+        "price": 500,
+        "mrp": 599,
+        "quantity": 3,
+        "lineTotal": 1500
+      }
+    ],
+    "address": {
+      "id": "addr_1798439414216_0ada26",
+      "userId": "cust-e2e-1798439413832",
+      "label": "Home",
+      "fullName": "Test Customer",
+      "phone": "9999999999",
+      "street": "123 Pet St",
+      "city": "Bengaluru",
+      "state": "KA",
+      "pincode": "560001",
+      "isDefault": true
+    },
+    "deliveryOption": "standard",
+    "pricing": {
+      "items": [
+        {
+          "productId": "prod-1798439414023-6bde",
+          "brand": "PetzyTest",
+          "name": "E2E Test Chew",
+          "category": "toys-accessories",
+          "image": "/images/logo.png",
+          "variantLabel": "Standard",
+          "price": 500,
+          "mrp": 599,
+          "quantity": 3,
+          "lineTotal": 1500
+        }
+      ],
+      "mrpTotal": 1797,
+      "subtotal": 1500,
+      "productSavings": 297,
+      "couponDiscount": 0,
+      "appliedCoupon": null,
+      "deliveryFee": 0,
+      "totalAmount": 1500
+    },
+    "paymentMethod": "cod",
+    "paymentStatus": "Pending (COD)",
+    "paymentTransactionId": null,
+    "refundStatus": null,
+    "courierName": "",
+    "trackingNumber": "",
+    "status": "Cancelled",
+    "statusHistory": [
+      {
+        "status": "Placed",
+        "timestamp": 1798439414272,
+        "note": "Order placed successfully"
+      },
+      {
+        "status": "Cancelled",
+        "timestamp": 1798439414338,
+        "note": "E2E cancel restore"
+      }
+    ],
+    "createdAt": 1798439414272,
+    "updatedAt": 1798439414338
+  },
+  {
+    "id": "ORD-44209099",
+    "userId": "cust-e2e-1798439441728",
+    "customerEmail": "cust@test.com",
+    "customerName": "Test Customer",
+    "items": [
+      {
+        "productId": "prod-1798439441870-20be",
+        "brand": "PetzyTest",
+        "name": "E2E Test Chew",
+        "category": "toys-accessories",
+        "image": "/images/logo.png",
+        "variantLabel": "Standard",
+        "price": 500,
+        "mrp": 599,
+        "quantity": 3,
+        "lineTotal": 1500
+      }
+    ],
+    "address": {
+      "id": "addr_1798439442036_a30887",
+      "userId": "cust-e2e-1798439441728",
+      "label": "Home",
+      "fullName": "Test Customer",
+      "phone": "9999999999",
+      "street": "123 Pet St",
+      "city": "Bengaluru",
+      "state": "KA",
+      "pincode": "560001",
+      "isDefault": true
+    },
+    "deliveryOption": "standard",
+    "pricing": {
+      "items": [
+        {
+          "productId": "prod-1798439441870-20be",
+          "brand": "PetzyTest",
+          "name": "E2E Test Chew",
+          "category": "toys-accessories",
+          "image": "/images/logo.png",
+          "variantLabel": "Standard",
+          "price": 500,
+          "mrp": 599,
+          "quantity": 3,
+          "lineTotal": 1500
+        }
+      ],
+      "mrpTotal": 1797,
+      "subtotal": 1500,
+      "productSavings": 297,
+      "couponDiscount": 0,
+      "appliedCoupon": null,
+      "deliveryFee": 0,
+      "totalAmount": 1500
+    },
+    "paymentMethod": "cod",
+    "paymentStatus": "Pending (COD)",
+    "paymentTransactionId": null,
+    "refundStatus": null,
+    "courierName": "",
+    "trackingNumber": "",
+    "status": "Cancelled",
+    "statusHistory": [
+      {
+        "status": "Placed",
+        "timestamp": 1798439442090,
+        "note": "Order placed successfully"
+      },
+      {
+        "status": "Cancelled",
+        "timestamp": 1798439442140,
+        "note": "E2E cancel restore"
+      }
+    ],
+    "createdAt": 1798439442090,
+    "updatedAt": 1798439442140
+  },
+  {
+    "id": "ORD-49159194",
+    "userId": "cust-e2e-1798439491252",
+    "customerEmail": "cust@test.com",
+    "customerName": "Test Customer",
+    "items": [
+      {
+        "productId": "prod-1798439491343-703a",
+        "brand": "PetzyTest",
+        "name": "E2E Test Chew",
+        "category": "toys-accessories",
+        "image": "/images/logo.png",
+        "variantLabel": "Standard",
+        "price": 500,
+        "mrp": 599,
+        "quantity": 3,
+        "lineTotal": 1500
+      }
+    ],
+    "address": {
+      "id": "addr_1798439491538_33650b",
+      "userId": "cust-e2e-1798439491252",
+      "label": "Home",
+      "fullName": "Test Customer",
+      "phone": "9999999999",
+      "street": "123 Pet St",
+      "city": "Bengaluru",
+      "state": "KA",
+      "pincode": "560001",
+      "isDefault": true
+    },
+    "deliveryOption": "standard",
+    "pricing": {
+      "items": [
+        {
+          "productId": "prod-1798439491343-703a",
+          "brand": "PetzyTest",
+          "name": "E2E Test Chew",
+          "category": "toys-accessories",
+          "image": "/images/logo.png",
+          "variantLabel": "Standard",
+          "price": 500,
+          "mrp": 599,
+          "quantity": 3,
+          "lineTotal": 1500
+        }
+      ],
+      "mrpTotal": 1797,
+      "subtotal": 1500,
+      "productSavings": 297,
+      "couponDiscount": 0,
+      "appliedCoupon": null,
+      "deliveryFee": 0,
+      "totalAmount": 1500
+    },
+    "paymentMethod": "cod",
+    "paymentStatus": "Pending (COD)",
+    "paymentTransactionId": null,
+    "refundStatus": null,
+    "courierName": "",
+    "trackingNumber": "",
+    "status": "Cancelled",
+    "statusHistory": [
+      {
+        "status": "Placed",
+        "timestamp": 1798439491591,
+        "note": "Order placed successfully"
+      },
+      {
+        "status": "Cancelled",
+        "timestamp": 1798439491665,
+        "note": "E2E cancel restore"
+      }
+    ],
+    "createdAt": 1798439491591,
+    "updatedAt": 1798439491665
+  },
+  {
+    "id": "ORD-1930157A",
+    "userId": "usr_samantha_hayes_01",
+    "customerEmail": "samantha@petzy.com",
+    "customerName": "Arpita",
+    "items": [
+      {
+        "productId": "rc-mini-adult-2kg",
+        "brand": "Royal Canin",
+        "name": "Mini Adult Dry Dog Food",
+        "category": "Food & Treats",
+        "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/Frame_1707487412_a54f97a5-61ae-4f0a-96e6-ac4f83426cce.png?v=1767783711",
+        "variantLabel": "2 kg",
+        "price": 1899,
+        "mrp": 2140,
+        "quantity": 1,
+        "lineTotal": 1899
+      },
+      {
+        "productId": "drools-focus-adult-1200g",
+        "brand": "Drools",
+        "name": "Focus Super Premium Adult Dog Food",
+        "category": "Food & Treats",
+        "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/1218_26b59d9d-d964-40cb-8812-5737729b7b81.jpg?v=1780646269",
+        "variantLabel": "1.2 kg",
+        "price": 727,
+        "mrp": 799,
+        "quantity": 1,
+        "lineTotal": 727
+      },
+      {
+        "productId": "fluffys-reversible-bed",
+        "brand": "Fluffy's",
+        "name": "Luxurious Reversible Cat & Dog Bed",
+        "category": "Beds & Furniture",
+        "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/Frame1-2022-11-07T170210.567-781594.png?v=1713783360",
+        "variantLabel": "Medium",
+        "price": 555,
+        "mrp": 799,
+        "quantity": 5,
+        "lineTotal": 2775
+      }
+    ],
+    "address": {
+      "id": "addr_1798440170947_e9d691",
+      "userId": "usr_samantha_hayes_01",
+      "label": "Home",
+      "fullName": "Arpita",
+      "phone": "8373728433",
+      "street": "452 MG Road, Indiranagar",
+      "city": "New Delhi",
+      "state": "Delhi",
+      "pincode": "110078",
+      "isDefault": true
+    },
+    "deliveryOption": "express",
+    "pricing": {
+      "items": [
+        {
+          "productId": "rc-mini-adult-2kg",
+          "brand": "Royal Canin",
+          "name": "Mini Adult Dry Dog Food",
+          "category": "Food & Treats",
+          "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/Frame_1707487412_a54f97a5-61ae-4f0a-96e6-ac4f83426cce.png?v=1767783711",
+          "variantLabel": "2 kg",
+          "price": 1899,
+          "mrp": 2140,
+          "quantity": 1,
+          "lineTotal": 1899
+        },
+        {
+          "productId": "drools-focus-adult-1200g",
+          "brand": "Drools",
+          "name": "Focus Super Premium Adult Dog Food",
+          "category": "Food & Treats",
+          "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/1218_26b59d9d-d964-40cb-8812-5737729b7b81.jpg?v=1780646269",
+          "variantLabel": "1.2 kg",
+          "price": 727,
+          "mrp": 799,
+          "quantity": 1,
+          "lineTotal": 727
+        },
+        {
+          "productId": "fluffys-reversible-bed",
+          "brand": "Fluffy's",
+          "name": "Luxurious Reversible Cat & Dog Bed",
+          "category": "Beds & Furniture",
+          "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/Frame1-2022-11-07T170210.567-781594.png?v=1713783360",
+          "variantLabel": "Medium",
+          "price": 555,
+          "mrp": 799,
+          "quantity": 5,
+          "lineTotal": 2775
+        }
+      ],
+      "mrpTotal": 6934,
+      "subtotal": 5401,
+      "productSavings": 1533,
+      "couponDiscount": 0,
+      "appliedCoupon": null,
+      "deliveryFee": 99,
+      "totalAmount": 5500
+    },
+    "paymentMethod": "upi",
+    "paymentStatus": "Paid",
+    "paymentTransactionId": "TXN-1798440192945",
+    "refundStatus": "Refund Initiated",
+    "courierName": "",
+    "trackingNumber": "",
+    "status": "Cancelled",
+    "statusHistory": [
+      {
+        "status": "Placed",
+        "timestamp": 1798440193015,
+        "note": "Order placed successfully"
+      },
+      {
+        "status": "Cancelled",
+        "timestamp": 1798440326401,
+        "note": "Cancelled by customer"
+      }
+    ],
+    "createdAt": 1798440193015
+  },
+  {
+    "id": "ORD-683858F1",
+    "userId": "usr_samantha_hayes_01",
+    "customerEmail": "samantha@petzy.com",
+    "customerName": "Arpita",
+    "items": [
+      {
+        "productId": "rc-mini-adult-2kg",
+        "brand": "Royal Canin",
+        "name": "Mini Adult Dry Dog Food",
+        "category": "Food & Treats",
+        "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/Frame_1707487412_a54f97a5-61ae-4f0a-96e6-ac4f83426cce.png?v=1767783711",
+        "variantLabel": "2 kg",
+        "price": 1899,
+        "mrp": 2140,
+        "quantity": 1,
+        "lineTotal": 1899
+      },
+      {
+        "productId": "drools-focus-adult-1200g",
+        "brand": "Drools",
+        "name": "Focus Super Premium Adult Dog Food",
+        "category": "Food & Treats",
+        "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/1218_26b59d9d-d964-40cb-8812-5737729b7b81.jpg?v=1780646269",
+        "variantLabel": "1.2 kg",
+        "price": 727,
+        "mrp": 799,
+        "quantity": 1,
+        "lineTotal": 727
+      },
+      {
+        "productId": "fluffys-reversible-bed",
+        "brand": "Fluffy's",
+        "name": "Luxurious Reversible Cat & Dog Bed",
+        "category": "Beds & Furniture",
+        "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/Frame1-2022-11-07T170210.567-781594.png?v=1713783360",
+        "variantLabel": "Medium",
+        "price": 555,
+        "mrp": 799,
+        "quantity": 5,
+        "lineTotal": 2775
+      }
+    ],
+    "address": {
+      "id": "addr_1798440170947_e9d691",
+      "userId": "usr_samantha_hayes_01",
+      "label": "Home",
+      "fullName": "Arpita",
+      "phone": "8373728433",
+      "street": "452 MG Road, Indiranagar",
+      "city": "New Delhi",
+      "state": "Delhi",
+      "pincode": "110078",
+      "isDefault": true
+    },
+    "deliveryOption": "standard",
+    "pricing": {
+      "items": [
+        {
+          "productId": "rc-mini-adult-2kg",
+          "brand": "Royal Canin",
+          "name": "Mini Adult Dry Dog Food",
+          "category": "Food & Treats",
+          "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/Frame_1707487412_a54f97a5-61ae-4f0a-96e6-ac4f83426cce.png?v=1767783711",
+          "variantLabel": "2 kg",
+          "price": 1899,
+          "mrp": 2140,
+          "quantity": 1,
+          "lineTotal": 1899
+        },
+        {
+          "productId": "drools-focus-adult-1200g",
+          "brand": "Drools",
+          "name": "Focus Super Premium Adult Dog Food",
+          "category": "Food & Treats",
+          "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/1218_26b59d9d-d964-40cb-8812-5737729b7b81.jpg?v=1780646269",
+          "variantLabel": "1.2 kg",
+          "price": 727,
+          "mrp": 799,
+          "quantity": 1,
+          "lineTotal": 727
+        },
+        {
+          "productId": "fluffys-reversible-bed",
+          "brand": "Fluffy's",
+          "name": "Luxurious Reversible Cat & Dog Bed",
+          "category": "Beds & Furniture",
+          "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/Frame1-2022-11-07T170210.567-781594.png?v=1713783360",
+          "variantLabel": "Medium",
+          "price": 555,
+          "mrp": 799,
+          "quantity": 5,
+          "lineTotal": 2775
+        }
+      ],
+      "mrpTotal": 6934,
+      "subtotal": 5401,
+      "productSavings": 1533,
+      "couponDiscount": 0,
+      "appliedCoupon": null,
+      "deliveryFee": 0,
+      "totalAmount": 5401
+    },
+    "paymentMethod": "cod",
+    "paymentStatus": "Pending (COD)",
+    "paymentTransactionId": null,
+    "refundStatus": null,
+    "courierName": "",
+    "trackingNumber": "",
+    "status": "Cancelled",
+    "statusHistory": [
+      {
+        "status": "Placed",
+        "timestamp": 1798440683858,
+        "note": "Order placed successfully"
+      },
+      {
+        "status": "Cancelled",
+        "timestamp": 1798441300854,
+        "note": "Cancelled by customer"
+      }
+    ],
+    "createdAt": 1798440683858
+  }
+]

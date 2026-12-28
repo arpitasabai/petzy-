@@ -1,5 +1,6 @@
 /* PETZY Customer Registration View (Milestone 2) */
 import { registerUser, loginAsDemoUser, getCurrentUser } from '../services/auth.js';
+import { completePendingCartAction } from '../services/shop-state.js';
 import { showToast } from '../components/toast.js';
 import { renderBackButton } from '../components/back-button.js';
 import { renderIntlPhoneInput, getIntlPhoneValue } from '../components/phone-input.js';
@@ -125,7 +126,7 @@ export function setupRegisterEvents() {
   });
 
   // Submit Handler
-  form?.addEventListener('submit', (e) => {
+  form?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = document.getElementById('reg-fullname')?.value.trim();
     const email = document.getElementById('reg-user-email')?.value.trim();
@@ -157,8 +158,9 @@ export function setupRegisterEvents() {
     try {
       const newUser = registerUser({ name, email, phone, password: pwd });
       showToast(`Welcome to PETZY, ${newUser.name}! Your patient account is created.`, 'sage', 'fa-solid fa-circle-check');
+      const pendingReturn = await completePendingCartAction();
       setTimeout(() => {
-        window.location.hash = getRedirectTarget();
+        window.location.hash = pendingReturn || getRedirectTarget();
       }, 500);
     } catch (err) {
       showToast(err.message || 'Registration failed', 'coral', 'fa-solid fa-triangle-exclamation');
@@ -168,9 +170,10 @@ export function setupRegisterEvents() {
   // Google OAuth Chooser Modal
   googleBtn?.addEventListener('click', (e) => {
     e.preventDefault();
-    openGoogleAccountChooser((user) => {
+    openGoogleAccountChooser(async (user) => {
+      const pendingReturn = await completePendingCartAction();
       setTimeout(() => {
-        window.location.hash = getRedirectTarget();
+        window.location.hash = pendingReturn || getRedirectTarget();
       }, 400);
     });
   });

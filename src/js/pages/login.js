@@ -1,5 +1,6 @@
 /* PETZY Login View (Veterinary Platform - Customer & Admin) */
 import { loginUser, loginAsDemoUser, loginAsAdmin, getCurrentUser, isAdmin, getRememberedEmail } from '../services/auth.js';
+import { completePendingCartAction } from '../services/shop-state.js';
 import { showToast } from '../components/toast.js';
 import { renderBackButton } from '../components/back-button.js';
 import { openGoogleAccountChooser } from '../components/google-auth-modal.js';
@@ -47,13 +48,13 @@ export function renderLogin() {
         <form id="petzy-login-form">
           <div class="form-group">
             <label class="form-label" for="login-email">Email Address *</label>
-            <input type="email" id="login-email" class="form-input" placeholder="parent@example.com" required value="${rememberedEmail && !rememberedEmail.includes('admin') ? rememberedEmail : 'samantha@petzy.com'}">
+            <input type="email" id="login-email" class="form-input" placeholder="parent@example.com" autocomplete="email" required value="">
           </div>
 
           <div class="form-group">
             <label class="form-label" for="login-password">Password *</label>
             <div class="password-input-wrap">
-              <input type="password" id="login-password" class="form-input" placeholder="••••••••" required value="password123">
+              <input type="password" id="login-password" class="form-input" placeholder="••••••••" autocomplete="current-password" required value="">
               <button type="button" class="password-toggle-btn" id="login-pwd-toggle" aria-label="Toggle password visibility">
                 <i class="fa-solid fa-eye"></i>
               </button>
@@ -73,17 +74,6 @@ export function renderLogin() {
             <span>Sign In to Portal</span>
           </button>
         </form>
-
-        <!-- 1-Click Demo Account Quick Access -->
-        <div class="quick-demo-login-box">
-          <p><i class="fa-solid fa-key" style="margin-right: 0.35rem; color: var(--color-forest-green);"></i> Evaluation Mode: Instant 1-Click Login</p>
-          <div style="display: flex; flex-direction: column; gap: 0.5rem;">
-            <button type="button" class="demo-login-btn" id="quick-demo-btn">
-              <i class="fa-solid fa-paw"></i>
-              <span>Sign In as Samantha (Demo Pet Parent)</span>
-            </button>
-          </div>
-        </div>
 
         <div style="text-align: center; margin-top: 1.75rem; font-size: 0.92rem; color: var(--color-charcoal-muted);">
           New to PETZY? <a href="#/register" style="color: var(--color-soft-coral); font-weight: 800;">Create Parent Account</a>
@@ -115,7 +105,7 @@ export function setupLoginEvents() {
   });
 
   // Login Submit
-  form?.addEventListener('submit', (e) => {
+  form?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = emailInput?.value.trim();
     const password = pwdInput?.value;
@@ -130,28 +120,25 @@ export function setupLoginEvents() {
       const user = loginUser(email, password, rememberMe);
       const isAdm = user.role === 'admin' || user.email.toLowerCase() === 'admin@petzy.com';
       showToast(`Welcome back, ${user.name}! Signed in successfully.`, 'sage', 'fa-solid fa-circle-check');
+      const pendingReturn = await completePendingCartAction();
       setTimeout(() => {
-        window.location.hash = isAdm ? '#/admin/dashboard' : '#/dashboard';
+        window.location.hash = pendingReturn || (isAdm ? '#/admin/dashboard' : '#/dashboard');
       }, 400);
     } catch (err) {
       showToast(err.message || 'Login failed', 'coral', 'fa-solid fa-triangle-exclamation');
     }
   });
 
-  // Quick 1-Click Demo Parent Login
-  quickDemoBtn?.addEventListener('click', () => {
-    const user = loginAsDemoUser();
-    showToast(`Welcome back, ${user.name}! Signed in as Demo Pet Parent.`, 'sage', 'fa-solid fa-paw');
-    setTimeout(() => {
-      window.location.hash = '#/dashboard';
-    }, 400);
-  });
-
   // Google OAuth Chooser Modal
   googleBtn?.addEventListener('click', (e) => {
     e.preventDefault();
-    openGoogleAccountChooser((user) => {
+    openGoogleAccountChooser(async (user) => {
+      const pendingReturn = await completePendingCartAction();
       setTimeout(() => {
+        if (pendingReturn) {
+          window.location.hash = pendingReturn;
+          return;
+        }
         const hash = window.location.hash || '';
         if (hash.includes('?redirect=')) {
           const r = hash.split('?redirect=')[1]?.split('&')[0];

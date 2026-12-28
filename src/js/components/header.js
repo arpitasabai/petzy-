@@ -2,8 +2,26 @@
 import { siteData } from '../data.js';
 import { showToast } from './toast.js';
 import { getCurrentUser, isAdmin } from '../services/auth.js';
+import { getCartCount, getWishlistCount } from '../services/shop-state.js';
 
 let authListenerInitialized = false;
+let shopListenerInitialized = false;
+
+export function updateHeaderShopBadges() {
+  const wishlistBadge = document.getElementById('header-wishlist-badge');
+  const cartBadge = document.getElementById('header-cart-badge');
+  const wishlistCount = getWishlistCount();
+  const cartCount = getCartCount();
+
+  if (wishlistBadge) {
+    wishlistBadge.textContent = wishlistCount > 99 ? '99+' : String(wishlistCount);
+    wishlistBadge.classList.toggle('is-empty', wishlistCount === 0);
+  }
+  if (cartBadge) {
+    cartBadge.textContent = cartCount > 99 ? '99+' : String(cartCount);
+    cartBadge.classList.toggle('is-empty', cartCount === 0);
+  }
+}
 
 export function renderHeader() {
   const headerEl = document.getElementById('site-header');
@@ -24,6 +42,7 @@ export function renderHeader() {
         <a href="#/" class="nav-link" data-route="/">Home</a>
         <a href="#/about" class="nav-link" data-route="/about">About</a>
         <a href="#/services" class="nav-link" data-route="/services">Services</a>
+        <a href="#/pet-shop" class="nav-link" data-route="/pet-shop">Pet Shop</a>
         <a href="#/veterinarians" class="nav-link" data-route="/veterinarians">Veterinarians</a>
         <a href="#/contact" class="nav-link" data-route="/contact">Contact</a>
       </nav>
@@ -34,6 +53,24 @@ export function renderHeader() {
         <button class="action-search-btn" id="open-search-btn" title="Search medical services" aria-label="Search">
           <i class="fa-solid fa-magnifying-glass"></i>
         </button>
+
+        <!-- Wishlist Icon (Lucide Heart) -->
+        <a href="#/pet-shop/wishlist" class="action-icon-btn" id="header-wishlist-btn" data-route="/pet-shop/wishlist" title="Wishlist" aria-label="Wishlist">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+          </svg>
+          <span class="header-count-badge ${getWishlistCount() === 0 ? 'is-empty' : ''}" id="header-wishlist-badge">${getWishlistCount()}</span>
+        </a>
+
+        <!-- Shopping Cart Icon (Lucide Shopping Bag) -->
+        <a href="#/pet-shop/cart" class="action-icon-btn" id="header-cart-btn" data-route="/pet-shop/cart" title="Shopping Cart" aria-label="Shopping Cart">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>
+            <path d="M3 6h18"/>
+            <path d="M16 10a4 4 0 0 1-8 0"/>
+          </svg>
+          <span class="header-count-badge ${getCartCount() === 0 ? 'is-empty' : ''}" id="header-cart-badge">${getCartCount()}</span>
+        </a>
 
         <!-- Customer Login / Dashboard Link -->
         ${currentUser ? `
@@ -57,10 +94,13 @@ export function renderHeader() {
       <a href="#/" class="nav-link mobile-link" data-route="/">Home</a>
       <a href="#/about" class="nav-link mobile-link" data-route="/about">About</a>
       <a href="#/services" class="nav-link mobile-link" data-route="/services">Services</a>
+      <a href="#/pet-shop" class="nav-link mobile-link" data-route="/pet-shop">Pet Shop</a>
       <a href="#/veterinarians" class="nav-link mobile-link" data-route="/veterinarians">Veterinarians</a>
       <a href="#/service-detail" class="nav-link mobile-link" data-route="/service-detail">Service Detail</a>
       <a href="#/faq" class="nav-link mobile-link" data-route="/faq">FAQ</a>
       <a href="#/contact" class="nav-link mobile-link" data-route="/contact">Contact</a>
+      <a href="#/pet-shop/wishlist" class="nav-link mobile-link" data-route="/pet-shop/wishlist">Wishlist</a>
+      <a href="#/pet-shop/cart" class="nav-link mobile-link" data-route="/pet-shop/cart">Shopping Cart</a>
       ${currentUser ? `
         <a href="#/dashboard" class="nav-link mobile-link" data-route="/dashboard" style="color: var(--color-forest-green); font-weight: 800;">
           <i class="fa-solid fa-chart-pie" style="color: var(--color-soft-coral); margin-right: 0.35rem;"></i> My Dashboard (${currentUser.name.split(' ')[0]})
@@ -77,6 +117,13 @@ export function renderHeader() {
     authListenerInitialized = true;
     window.addEventListener('petzy-auth-change', () => {
       renderHeader();
+    });
+  }
+
+  if (!shopListenerInitialized) {
+    shopListenerInitialized = true;
+    window.addEventListener('petzy-shop-state-change', () => {
+      updateHeaderShopBadges();
     });
   }
 }

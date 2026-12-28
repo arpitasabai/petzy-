@@ -4,6 +4,50 @@ import { seedDemoData } from './storage.js';
 const USERS_STORAGE_KEY = 'petzy_registered_users';
 const CURRENT_USER_KEY = 'petzy_current_user';
 const REMEMBER_ME_KEY = 'petzy_remember_me';
+const SESSION_TOKEN_KEY = 'petzy_session_token';
+
+export function getAuthSessionToken() {
+  try {
+    return localStorage.getItem(SESSION_TOKEN_KEY) || '';
+  } catch (_) {
+    return '';
+  }
+}
+
+export async function establishBackendSession(user) {
+  if (!user || !user.id || typeof fetch !== 'function') return null;
+  try {
+    const res = await fetch('/api/auth/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ id: user.id, email: user.email, role: user.role || 'customer' })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.token) {
+        localStorage.setItem(SESSION_TOKEN_KEY, data.token);
+      }
+      return data.token || null;
+    }
+  } catch (_) {}
+  return null;
+}
+
+export async function clearBackendSession() {
+  const token = getAuthSessionToken();
+  try {
+    localStorage.removeItem(SESSION_TOKEN_KEY);
+  } catch (_) {}
+  if (typeof fetch !== 'function') return;
+  try {
+    await fetch('/api/auth/session', {
+      method: 'DELETE',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      credentials: 'same-origin'
+    });
+  } catch (_) {}
+}
 
 // Default Demo Customer Account
 export const DEFAULT_DEMO_USER = {
@@ -128,6 +172,7 @@ export function registerUser({ name, email, phone, password }) {
 
   // Set active session
   localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(newUser));
+  establishBackendSession(newUser);
   dispatchAuthChange(newUser);
 
   return newUser;
@@ -163,6 +208,7 @@ export function loginUser(email, password, rememberMe = true) {
     localStorage.removeItem(REMEMBER_ME_KEY);
   }
 
+  establishBackendSession(user);
   dispatchAuthChange(user);
   return user;
 }
@@ -193,6 +239,7 @@ export function loginOrRegisterWithGoogle({ name, email, avatar = '' }) {
   }
 
   localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(existingUser));
+  establishBackendSession(existingUser);
   dispatchAuthChange(existingUser);
   return existingUser;
 }
@@ -202,6 +249,7 @@ export function loginAsDemoUser() {
   getStoredUsers(); // ensure init
   seedDemoData(DEFAULT_DEMO_USER.id);
   localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(DEFAULT_DEMO_USER));
+  establishBackendSession(DEFAULT_DEMO_USER);
   dispatchAuthChange(DEFAULT_DEMO_USER);
   return DEFAULT_DEMO_USER;
 }
@@ -210,6 +258,7 @@ export function loginAsDemoUser() {
 export function loginAsAdmin() {
   getStoredUsers(); // ensure init
   localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(DEFAULT_ADMIN_USER));
+  establishBackendSession(DEFAULT_ADMIN_USER);
   dispatchAuthChange(DEFAULT_ADMIN_USER);
   return DEFAULT_ADMIN_USER;
 }
@@ -217,6 +266,7 @@ export function loginAsAdmin() {
 // Logout
 export function logoutUser() {
   localStorage.removeItem(CURRENT_USER_KEY);
+  clearBackendSession();
   dispatchAuthChange(null);
 }
 

@@ -1,0 +1,1748 @@
+/* PETZY Backend REST API & JSON Database Engine */
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DATA_DIR = path.resolve(__dirname, '..', 'data');
+const UPLOADS_DIR = path.resolve(__dirname, '..', 'public', 'images', 'uploads');
+
+const DB_PATHS = {
+  products: path.join(DATA_DIR, 'products.json'),
+  categories: path.join(DATA_DIR, 'categories.json'),
+  carts: path.join(DATA_DIR, 'carts.json'),
+  sessions: path.join(DATA_DIR, 'sessions.json'),
+  wishlists: path.join(DATA_DIR, 'wishlists.json'),
+  addresses: path.join(DATA_DIR, 'addresses.json'),
+  orders: path.join(DATA_DIR, 'orders.json'),
+  coupons: path.join(DATA_DIR, 'coupons.json'),
+  stockMovements: path.join(DATA_DIR, 'stock-movements.json'),
+  activityLogs: path.join(DATA_DIR, 'activity-logs.json'),
+  enquiries: path.join(DATA_DIR, 'enquiries.json')
+};
+
+function ensureJsonFile(filePath, defaultVal) {
+  if (!fs.existsSync(filePath)) {
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, JSON.stringify(defaultVal, null, 2), 'utf-8');
+  }
+}
+
+function readDb(key, defaultVal = []) {
+  const filePath = DB_PATHS[key];
+  ensureJsonFile(filePath, defaultVal);
+  return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+}
+
+function writeDb(key, data) {
+  const filePath = DB_PATHS[key];
+  ensureJsonFile(filePath, data);
+  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf-8');
+}
+
+function sendJson(res, status, payload) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.end(JSON.stringify(payload));
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', (chunk) => {
+      data += chunk;
+    });
+    req.on('end', () => {
+      try {
+        resolve(data ? JSON.parse(data) : {});
+      } catch (err) {
+        reject(err);
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function extractSessionToken(req) {
+  const authHeader = req.headers.authorization || '';
+  if (authHeader.startsWith('Bearer ')) {
+    return authHeader.slice(7).trim();
+  }
+  const cookieHeader = req.headers.cookie || '';
+  const match = cookieHeader.match(/(?:^|;\s*)petzy_session=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+function getAuthenticatedSessionUser(req) {
+  const token = extractSessionToken(req);
+  if (!token) return null;
+  const sessions = readDb('sessions', {});
+  const session = sessions[token];
+  if (!session || !session.userId) return null;
+  return session;
+}
+
+function requireAuth(req, res) {
+  const session = getAuthenticatedSessionUser(req);
+  if (!session) {
+    sendJson(res, 401, { error: 'Authentication required. Please sign in.' });
+    return null;
+  }
+  return session;
+}
+
+function requireAdmin(req, res) {
+  const session = requireAuth(req, res);
+  if (!session) return null;
+  const isAdm =
+    session.role === 'admin' || (session.email || '').toLowerCase() === 'admin@petzy.com';
+  if (!isAdm) {
+    sendJson(res, 403, { error: 'Forbidden: Administrator privileges required.' });
+    return null;
+  }
+  return session;
+}
+
+function logAdminActivity(adminEmail, action, entity, details = '') {
+  const logs = readDb('activityLogs', []);
+  logs.unshift({
+    id: `LOG-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+    adminEmail,
+    action,
+    entity,
+    details,
+    timestamp: Date.now()
+  });
+  writeDb('activityLogs', logs.slice(0, 200));
+}
+
+function computeAvailabilityStatus(stockQty, threshold = 5) {
+  const qty = Number(stockQty) || 0;
+  if (qty <= 0) return 'Out of Stock';
+  if (qty <= Number(threshold || 5)) return 'Low Stock';
+  return 'In Stock';
+}
+
+function recordStockMovement({ productId, productName, previousStock, newStock, reason, actor }) {
+  const movements = readDb('stockMovements', []);
+  movements.unshift({
+    id: `STK-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+    productId,
+    productName,
+    previousStock,
+    change: newStock - previousStock,
+    newStock,
+    reason,
+    actor: actor || 'system',
+    timestamp: Date.now()
+  });
+  writeDb('stockMovements', movements.slice(0, 300));
+}
+
+function matchesPet(product, petParam) {
+  if (!petParam || petParam === 'all') return true;
+  const keywordMap = {
+    dogs: 'dogs',
+    cats: 'cats',
+    birds: 'birds',
+    'small-pets': 'small animals',
+    'small-animals': 'small animals',
+    fish: 'fish'
+  };
+  const keyword = keywordMap[petParam.toLowerCase()] || petParam.toLowerCase();
+  const petStr = (product.petType || '').toLowerCase();
+  const petArr = Array.isArray(product.petTypes)
+    ? product.petTypes.map((p) => p.toLowerCase())
+    : [];
+  return petStr.includes(keyword) || petArr.some((p) => p.includes(keyword));
+}
+
+function applyProductFilters(products, urlObj) {
+  let list = [...products];
+  const pet = urlObj.searchParams.get('pet');
+  const category = urlObj.searchParams.get('category');
+  const subcategory = urlObj.searchParams.get('subcategory');
+  const section = urlObj.searchParams.get('section');
+  const brand = urlObj.searchParams.get('brand');
+  const minPrice = Number(urlObj.searchParams.get('minPrice'));
+  const maxPrice = Number(urlObj.searchParams.get('maxPrice'));
+  const inStock = urlObj.searchParams.get('inStock');
+  const q = (urlObj.searchParams.get('q') || '').trim().toLowerCase();
+  const sort = urlObj.searchParams.get('sort') || '';
+
+  if (pet && pet !== 'all') list = list.filter((p) => matchesPet(p, pet));
+  if (category && category !== 'all') {
+    list = list.filter((p) => (p.category || '').toLowerCase() === category.toLowerCase());
+  }
+  if (subcategory && subcategory !== 'all') {
+    list = list.filter((p) => (p.subcategory || '').toLowerCase() === subcategory.toLowerCase());
+  }
+  if (section && section !== 'all') {
+    list = list.filter((p) => (p.section || '').toLowerCase() === section.toLowerCase());
+  }
+  if (brand && brand !== 'all') {
+    list = list.filter((p) => (p.brand || '').toLowerCase() === brand.toLowerCase());
+  }
+  if (!Number.isNaN(minPrice) && minPrice > 0) {
+    list = list.filter((p) => Number(p.price) >= minPrice);
+  }
+  if (!Number.isNaN(maxPrice) && maxPrice > 0) {
+    list = list.filter((p) => Number(p.price) <= maxPrice);
+  }
+  if (inStock === 'true') {
+    list = list.filter(
+      (p) => p.inStock !== false && (p.stockQuantity === undefined || p.stockQuantity > 0)
+    );
+  }
+  if (q) {
+    list = list.filter(
+      (p) =>
+        (p.name || '').toLowerCase().includes(q) ||
+        (p.brand || '').toLowerCase().includes(q) ||
+        (p.sku || '').toLowerCase().includes(q) ||
+        (p.category || '').toLowerCase().includes(q) ||
+        (p.subcategory || '').toLowerCase().includes(q) ||
+        (p.petType || '').toLowerCase().includes(q)
+    );
+  }
+
+  if (sort === 'price-asc') list.sort((a, b) => a.price - b.price);
+  else if (sort === 'price-desc') list.sort((a, b) => b.price - a.price);
+  else if (sort === 'newest') list.sort((a, b) => Number(Boolean(b.isNew)) - Number(Boolean(a.isNew)));
+  else if (sort === 'popular') {
+    list.sort(
+      (a, b) =>
+        Number(b.section === 'best-sellers') - Number(a.section === 'best-sellers') ||
+        (b.rating || 0) - (a.rating || 0)
+    );
+  }
+
+  return list;
+}
+
+function getSyncedCoupons() {
+  const coupons = readDb('coupons', []);
+  const today = new Date().toISOString().slice(0, 10);
+  let changed = false;
+  const updated = coupons.map((c) => {
+    if (c.active && c.expiryDate && c.expiryDate < today) {
+      changed = true;
+      return { ...c, active: false };
+    }
+    return c;
+  });
+  if (changed) writeDb('coupons', updated);
+  return updated;
+}
+
+function evaluateCoupon(code, subtotal, userId, deliveryOption = 'standard') {
+  const cleanCode = (code || '').trim().toUpperCase();
+  if (!cleanCode) return { valid: false, coupon: null, discount: 0, freeShip: false };
+
+  const coupons = getSyncedCoupons();
+  const coupon = coupons.find((c) => c.code.toUpperCase() === cleanCode);
+  if (!coupon) return { valid: false, error: 'Invalid coupon code.' };
+  if (!coupon.active) return { valid: false, error: `Coupon ${cleanCode} is inactive or expired.` };
+
+  const today = new Date().toISOString().slice(0, 10);
+  if (coupon.startDate && today < coupon.startDate) {
+    return { valid: false, error: `Coupon ${cleanCode} starts on ${coupon.startDate}.` };
+  }
+  if (coupon.expiryDate && today > coupon.expiryDate) {
+    return { valid: false, error: `Coupon ${cleanCode} has expired.` };
+  }
+  if (coupon.usageLimit && (coupon.usedCount || 0) >= coupon.usageLimit) {
+    return { valid: false, error: `Coupon ${cleanCode} has reached its usage limit.` };
+  }
+  if (Array.isArray(coupon.usedByUsers) && userId && coupon.usedByUsers.includes(userId)) {
+    return { valid: false, error: `You have already used coupon ${cleanCode}.` };
+  }
+  if (coupon.minOrder && subtotal < coupon.minOrder) {
+    return {
+      valid: false,
+      error: `Coupon ${cleanCode} requires a minimum order of ₹${coupon.minOrder}.`
+    };
+  }
+
+  let discount = 0;
+  let freeShip = false;
+  if (coupon.type === 'percent') {
+    discount = Math.round((subtotal * Number(coupon.value || 0)) / 100);
+    if (coupon.maxDiscount) discount = Math.min(Number(coupon.maxDiscount), discount);
+  } else if (coupon.type === 'fixed') {
+    discount = Math.min(subtotal, Number(coupon.value || 0));
+  } else if (coupon.type === 'freeship' && deliveryOption !== 'express') {
+    freeShip = true;
+  }
+
+  return { valid: true, coupon, discount, freeShip };
+}
+
+function computeOrderPricing(cartItems, deliveryOption = 'standard', couponCode = '', userId = null) {
+  const products = readDb('products', []);
+  const resolvedItems = [];
+  let subtotal = 0;
+  let mrpTotal = 0;
+
+  for (const item of cartItems) {
+    const prod = products.find((p) => p.id === item.productId && p.active !== false);
+    if (!prod) continue;
+    const variantLabel = item.variantLabel || prod.weight || 'Standard';
+    const matchedVariant = Array.isArray(prod.variants)
+      ? prod.variants.find((v) => v.label === variantLabel)
+      : null;
+    const unitPrice = matchedVariant ? matchedVariant.price : prod.price;
+    const unitMrp = matchedVariant ? matchedVariant.mrp || unitPrice : prod.mrp || unitPrice;
+    const qty = Math.max(1, Number(item.quantity) || 1);
+
+    subtotal += unitPrice * qty;
+    mrpTotal += Math.max(unitPrice, unitMrp) * qty;
+    resolvedItems.push({
+      productId: prod.id,
+      brand: prod.brand,
+      name: prod.name,
+      category: prod.category,
+      image: prod.image,
+      variantLabel,
+      price: unitPrice,
+      mrp: unitMrp,
+      quantity: qty,
+      lineTotal: unitPrice * qty
+    });
+  }
+
+  let deliveryFee = deliveryOption === 'express' ? 99 : subtotal >= 999 || subtotal === 0 ? 0 : 49;
+  let couponDiscount = 0;
+  let appliedCoupon = null;
+
+  if (couponCode) {
+    const evalRes = evaluateCoupon(couponCode, subtotal, userId, deliveryOption);
+    if (evalRes.valid) {
+      appliedCoupon = evalRes.coupon.code;
+      couponDiscount = evalRes.discount;
+      if (evalRes.freeShip) deliveryFee = 0;
+    }
+  }
+
+  const totalAmount = Math.max(0, subtotal - couponDiscount + deliveryFee);
+  return {
+    items: resolvedItems,
+    mrpTotal,
+    subtotal,
+    productSavings: Math.max(0, mrpTotal - subtotal),
+    couponDiscount,
+    appliedCoupon,
+    deliveryFee,
+    totalAmount
+  };
+}
+
+function buildAnalytics(orders, products, range = 'all', startStr = '', endStr = '') {
+  const now = Date.now();
+  const rangeMsMap = {
+    daily: 24 * 60 * 60 * 1000,
+    weekly: 7 * 24 * 60 * 60 * 1000,
+    monthly: 30 * 24 * 60 * 60 * 1000,
+    yearly: 365 * 24 * 60 * 60 * 1000
+  };
+  const startMs = startStr ? new Date(startStr).getTime() : rangeMsMap[range] ? now - rangeMsMap[range] : 0;
+  const endMs = endStr ? new Date(endStr).getTime() + 86400000 : Infinity;
+
+  const rangedOrders = orders.filter((o) => {
+    const ts = o.createdAt || 0;
+    return ts >= startMs && ts <= endMs;
+  });
+
+  const validSalesOrders = rangedOrders.filter(
+    (o) => o.status !== 'Cancelled' && o.refundStatus !== 'Refunded'
+  );
+
+  const totalRevenue = validSalesOrders.reduce(
+    (sum, o) => sum + (Number(o.pricing?.totalAmount) || 0),
+    0
+  );
+  const totalOrders = validSalesOrders.length;
+  const totalProductsSold = validSalesOrders.reduce(
+    (sum, o) => sum + (o.items || []).reduce((s, it) => s + (Number(it.quantity) || 0), 0),
+    0
+  );
+  const averageOrderValue = totalOrders > 0 ? Math.round(totalRevenue / totalOrders) : 0;
+
+  // Product & Category performance
+  const productSalesMap = {};
+  const categorySalesMap = {};
+  const couponSalesMap = {};
+
+  for (const ord of validSalesOrders) {
+    if (ord.pricing?.appliedCoupon) {
+      const code = ord.pricing.appliedCoupon;
+      if (!couponSalesMap[code]) couponSalesMap[code] = { code, uses: 0, discountGiven: 0, revenue: 0 };
+      couponSalesMap[code].uses += 1;
+      couponSalesMap[code].discountGiven += ord.pricing.couponDiscount || 0;
+      couponSalesMap[code].revenue += ord.pricing.totalAmount || 0;
+    }
+
+    for (const it of ord.items || []) {
+      const prodMeta = products.find((p) => p.id === it.productId);
+      const cat = it.category || prodMeta?.category || 'Uncategorized';
+      const lineRev = it.lineTotal || it.price * it.quantity;
+
+      if (!productSalesMap[it.productId]) {
+        productSalesMap[it.productId] = {
+          productId: it.productId,
+          name: it.name,
+          brand: it.brand,
+          category: cat,
+          unitsSold: 0,
+          revenue: 0
+        };
+      }
+      productSalesMap[it.productId].unitsSold += it.quantity;
+      productSalesMap[it.productId].revenue += lineRev;
+
+      if (!categorySalesMap[cat]) categorySalesMap[cat] = { category: cat, unitsSold: 0, revenue: 0 };
+      categorySalesMap[cat].unitsSold += it.quantity;
+      categorySalesMap[cat].revenue += lineRev;
+    }
+  }
+
+  const productPerf = Object.values(productSalesMap).sort((a, b) => b.unitsSold - a.unitsSold);
+  const bestSellingProducts = productPerf.slice(0, 5);
+  const leastSellingProducts = [...products]
+    .map((p) => productSalesMap[p.id] || { productId: p.id, name: p.name, brand: p.brand, category: p.category, unitsSold: 0, revenue: 0 })
+    .sort((a, b) => a.unitsSold - b.unitsSold)
+    .slice(0, 5);
+
+  // Daily series for chart (last 7 days or buckets)
+  const dayBuckets = {};
+  for (const ord of validSalesOrders) {
+    const d = new Date(ord.createdAt || Date.now()).toISOString().slice(0, 10);
+    if (!dayBuckets[d]) dayBuckets[d] = { date: d, revenue: 0, orders: 0 };
+    dayBuckets[d].revenue += ord.pricing?.totalAmount || 0;
+    dayBuckets[d].orders += 1;
+  }
+  const revenueSeries = Object.values(dayBuckets).sort((a, b) => a.date.localeCompare(b.date));
+
+  const lowStockProducts = products.filter(
+    (p) => p.active !== false && (Number(p.stockQuantity) || 0) <= (p.lowStockThreshold || 5)
+  );
+
+  return {
+    totalRevenue,
+    totalOrders,
+    totalProductsSold,
+    averageOrderValue,
+    totalProducts: products.length,
+    lowStockCount: lowStockProducts.length,
+    lowStockProducts,
+    recentOrders: rangedOrders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 6),
+    bestSellingProducts,
+    leastSellingProducts,
+    categoryWiseSales: Object.values(categorySalesMap).sort((a, b) => b.revenue - a.revenue),
+    couponPerformance: Object.values(couponSalesMap),
+    revenueSeries
+  };
+}
+
+export function attachPetzyApi(middlewares) {
+  middlewares.use(async (req, res, next) => {
+    const prefixes = [
+      '/api/products',
+      '/api/categories',
+      '/api/cart',
+      '/api/auth',
+      '/api/wishlist',
+      '/api/addresses',
+      '/api/orders',
+      '/api/coupons',
+      '/api/enquiries',
+      '/api/admin'
+    ];
+    if (!req.url || !prefixes.some((pfx) => req.url.startsWith(pfx))) {
+      return next();
+    }
+
+    try {
+      const urlObj = new URL(req.url, 'http://localhost');
+      const pathname = urlObj.pathname.replace(/\/+$/, '');
+
+      // ==========================================
+      // 1. AUTHENTICATION SESSION API
+      // ==========================================
+      if (pathname === '/api/auth/session') {
+        if (req.method === 'POST') {
+          const body = await readJsonBody(req);
+          if (!body.id || !body.email) {
+            return sendJson(res, 400, { error: 'Valid user credentials required' });
+          }
+          const token = crypto.randomBytes(24).toString('hex');
+          const sessions = readDb('sessions', {});
+          sessions[token] = {
+            userId: String(body.id),
+            email: String(body.email).toLowerCase(),
+            name: body.name || '',
+            role: body.role || 'customer',
+            createdAt: Date.now()
+          };
+          writeDb('sessions', sessions);
+          res.setHeader(
+            'Set-Cookie',
+            `petzy_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax`
+          );
+          return sendJson(res, 200, { token, userId: sessions[token].userId, role: sessions[token].role });
+        }
+
+        if (req.method === 'DELETE') {
+          const token = extractSessionToken(req);
+          if (token) {
+            const sessions = readDb('sessions', {});
+            delete sessions[token];
+            writeDb('sessions', sessions);
+          }
+          res.setHeader('Set-Cookie', 'petzy_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax');
+          return sendJson(res, 200, { signedOut: true });
+        }
+
+        if (req.method === 'GET') {
+          const session = requireAuth(req, res);
+          if (!session) return;
+          return sendJson(res, 200, { authenticated: true, userId: session.userId, role: session.role });
+        }
+      }
+
+      // ==========================================
+      // 2. PUBLIC CATEGORIES & PRODUCTS APIs
+      // ==========================================
+      if (req.method === 'GET' && pathname === '/api/categories') {
+        const categories = readDb('categories', []).filter((c) => c.active !== false);
+        return sendJson(res, 200, { categories });
+      }
+
+      if (req.method === 'GET' && pathname === '/api/products') {
+        const activeCategories = new Set(
+          readDb('categories', []).filter((c) => c.active !== false).map((c) => c.name.toLowerCase())
+        );
+        const products = readDb('products', []).filter(
+          (p) => p.active !== false && (activeCategories.size === 0 || activeCategories.has((p.category || '').toLowerCase()))
+        );
+        const filtered = applyProductFilters(products, urlObj);
+        return sendJson(res, 200, { products: filtered, total: filtered.length });
+      }
+
+      if (req.method === 'GET' && pathname.startsWith('/api/products/pet/')) {
+        const petType = decodeURIComponent(pathname.replace('/api/products/pet/', ''));
+        const products = readDb('products', []).filter((p) => p.active !== false && matchesPet(p, petType));
+        return sendJson(res, 200, { products, total: products.length });
+      }
+
+      if (req.method === 'GET' && pathname.startsWith('/api/products/category/')) {
+        const cat = decodeURIComponent(pathname.replace('/api/products/category/', ''));
+        const products = readDb('products', []).filter(
+          (p) => p.active !== false && (p.category || '').toLowerCase() === cat.toLowerCase()
+        );
+        return sendJson(res, 200, { products, total: products.length });
+      }
+
+      if (req.method === 'GET' && pathname.startsWith('/api/products/section/')) {
+        const section = decodeURIComponent(pathname.replace('/api/products/section/', ''));
+        const products = readDb('products', []).filter(
+          (p) => p.active !== false && (p.section || '').toLowerCase() === section.toLowerCase()
+        );
+        return sendJson(res, 200, { products, total: products.length });
+      }
+
+      if (req.method === 'GET' && pathname.startsWith('/api/products/')) {
+        const id = decodeURIComponent(pathname.replace('/api/products/', ''));
+        const products = readDb('products', []).filter((p) => p.active !== false);
+        const product = products.find((p) => p.id === id);
+        if (!product) return sendJson(res, 404, { error: 'Product not found', id });
+        const relatedProducts = products
+          .filter((p) => p.id !== product.id && (p.category === product.category || matchesPet(p, product.petType)))
+          .slice(0, 5);
+        return sendJson(res, 200, { product, relatedProducts });
+      }
+
+      // ==========================================
+      // 3. PROTECTED CUSTOMER CART API (/api/cart*)
+      // ==========================================
+      if (pathname === '/api/cart' || pathname.startsWith('/api/cart/')) {
+        const session = requireAuth(req, res);
+        if (!session) return;
+
+        const userId = session.userId;
+        const carts = readDb('carts', {});
+        const userCart = Array.isArray(carts[userId]) ? carts[userId] : [];
+        const calcCount = (items) => items.reduce((s, it) => s + (Number(it.quantity) || 0), 0);
+
+        if (req.method === 'GET' && pathname === '/api/cart') {
+          return sendJson(res, 200, { items: userCart, totalCount: calcCount(userCart) });
+        }
+
+        if (req.method === 'POST' && pathname === '/api/cart/items') {
+          const body = await readJsonBody(req);
+          const products = readDb('products', []);
+          const product = products.find((p) => p.id === body.productId && p.active !== false);
+          if (!product) return sendJson(res, 404, { error: 'Product not found' });
+
+          const variantLabel = body.variantLabel || product.weight || 'Standard';
+          const matchedVariant = Array.isArray(product.variants)
+            ? product.variants.find((v) => v.label === variantLabel)
+            : null;
+          const price = matchedVariant ? matchedVariant.price : product.price;
+          const mrp = matchedVariant ? matchedVariant.mrp : product.mrp || null;
+          const qtyToAdd = Math.max(1, Number(body.quantity) || 1);
+
+          const idx = userCart.findIndex((it) => it.productId === product.id && it.variantLabel === variantLabel);
+          const nextQty = idx >= 0 ? userCart[idx].quantity + qtyToAdd : qtyToAdd;
+          if (typeof product.stockQuantity === 'number' && nextQty > product.stockQuantity) {
+            return sendJson(res, 400, { error: `Only ${product.stockQuantity} units available in stock.` });
+          }
+
+          if (idx >= 0) {
+            userCart[idx] = { ...userCart[idx], quantity: nextQty, price, mrp };
+          } else {
+            userCart.push({
+              productId: product.id,
+              brand: product.brand,
+              name: product.name,
+              image: product.image,
+              variantLabel,
+              price,
+              mrp,
+              quantity: qtyToAdd
+            });
+          }
+
+          carts[userId] = userCart;
+          writeDb('carts', carts);
+          return sendJson(res, 200, { items: userCart, totalCount: calcCount(userCart) });
+        }
+
+        if (req.method === 'PUT' && pathname === '/api/cart/items') {
+          const body = await readJsonBody(req);
+          const { productId, variantLabel, quantity } = body;
+          const qty = Number(quantity);
+          let updated;
+          if (Number.isNaN(qty) || qty <= 0) {
+            updated = userCart.filter((it) => !(it.productId === productId && it.variantLabel === variantLabel));
+          } else {
+            updated = userCart.map((it) =>
+              it.productId === productId && it.variantLabel === variantLabel ? { ...it, quantity: qty } : it
+            );
+          }
+          carts[userId] = updated;
+          writeDb('carts', carts);
+          return sendJson(res, 200, { items: updated, totalCount: calcCount(updated) });
+        }
+
+        if (req.method === 'DELETE' && pathname === '/api/cart/items') {
+          const body = await readJsonBody(req);
+          const updated = userCart.filter(
+            (it) => !(it.productId === body.productId && it.variantLabel === body.variantLabel)
+          );
+          carts[userId] = updated;
+          writeDb('carts', carts);
+          return sendJson(res, 200, { items: updated, totalCount: calcCount(updated) });
+        }
+
+        return sendJson(res, 404, { error: 'Cart endpoint not found' });
+      }
+
+      // ==========================================
+      // 4. PROTECTED WISHLIST API (/api/wishlist*)
+      // ==========================================
+      if (pathname === '/api/wishlist' || pathname.startsWith('/api/wishlist/')) {
+        const session = requireAuth(req, res);
+        if (!session) return;
+
+        const userId = session.userId;
+        const wishlists = readDb('wishlists', {});
+        const userIds = Array.isArray(wishlists[userId]) ? wishlists[userId] : [];
+        const products = readDb('products', []);
+
+        if (req.method === 'GET' && pathname === '/api/wishlist') {
+          const items = userIds.map((id) => products.find((p) => p.id === id)).filter(Boolean);
+          return sendJson(res, 200, { ids: userIds, items, totalCount: userIds.length });
+        }
+
+        if (req.method === 'POST' && pathname === '/api/wishlist/items') {
+          const body = await readJsonBody(req);
+          if (!body.productId || !products.some((p) => p.id === body.productId)) {
+            return sendJson(res, 404, { error: 'Product not found' });
+          }
+          if (!userIds.includes(body.productId)) {
+            userIds.push(body.productId);
+            wishlists[userId] = userIds;
+            writeDb('wishlists', wishlists);
+          }
+          return sendJson(res, 200, { ids: userIds, totalCount: userIds.length, added: true });
+        }
+
+        if (req.method === 'POST' && pathname === '/api/wishlist/move-to-cart') {
+          const body = await readJsonBody(req);
+          const product = products.find((p) => p.id === body.productId);
+          if (!product) return sendJson(res, 404, { error: 'Product not found' });
+
+          const carts = readDb('carts', {});
+          const userCart = Array.isArray(carts[userId]) ? carts[userId] : [];
+          const variantLabel = product.weight || 'Standard';
+          const existingIdx = userCart.findIndex(
+            (it) => it.productId === product.id && it.variantLabel === variantLabel
+          );
+          if (existingIdx >= 0) userCart[existingIdx].quantity += 1;
+          else {
+            userCart.push({
+              productId: product.id,
+              brand: product.brand,
+              name: product.name,
+              image: product.image,
+              variantLabel,
+              price: product.price,
+              mrp: product.mrp || null,
+              quantity: 1
+            });
+          }
+          carts[userId] = userCart;
+          writeDb('carts', carts);
+
+          const nextIds = userIds.filter((id) => id !== body.productId);
+          wishlists[userId] = nextIds;
+          writeDb('wishlists', wishlists);
+
+          const cartCount = userCart.reduce((s, it) => s + (Number(it.quantity) || 0), 0);
+          return sendJson(res, 200, { ids: nextIds, wishlistCount: nextIds.length, cartItems: userCart, cartCount });
+        }
+
+        if (req.method === 'DELETE' && pathname.startsWith('/api/wishlist/items/')) {
+          const productId = decodeURIComponent(pathname.replace('/api/wishlist/items/', ''));
+          const nextIds = userIds.filter((id) => id !== productId);
+          wishlists[userId] = nextIds;
+          writeDb('wishlists', wishlists);
+          return sendJson(res, 200, { ids: nextIds, totalCount: nextIds.length, removed: true });
+        }
+      }
+
+      // ==========================================
+      // 5. PROTECTED ADDRESSES API (/api/addresses*)
+      // ==========================================
+      if (pathname === '/api/addresses' || pathname.startsWith('/api/addresses/')) {
+        const session = requireAuth(req, res);
+        if (!session) return;
+
+        const userId = session.userId;
+        const addressesDb = readDb('addresses', {});
+        const userAddresses = Array.isArray(addressesDb[userId]) ? addressesDb[userId] : [];
+
+        if (req.method === 'GET' && pathname === '/api/addresses') {
+          return sendJson(res, 200, { addresses: userAddresses });
+        }
+
+        if (req.method === 'POST' && pathname === '/api/addresses') {
+          const body = await readJsonBody(req);
+          const { fullName, phone, street, city, state, pincode, label = 'Home', isDefault = false } = body;
+          if (!fullName || !phone || !street || !city || !state || !pincode) {
+            return sendJson(res, 400, { error: 'All address fields are required.' });
+          }
+          if (!/^\d{5,6}$/.test(String(pincode).trim())) {
+            return sendJson(res, 400, { error: 'Please enter a valid 5 or 6 digit PIN/ZIP code.' });
+          }
+          const newAddr = {
+            id: `addr_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
+            userId,
+            label: String(label).trim(),
+            fullName: String(fullName).trim(),
+            phone: String(phone).trim(),
+            street: String(street).trim(),
+            city: String(city).trim(),
+            state: String(state).trim(),
+            pincode: String(pincode).trim(),
+            isDefault: Boolean(isDefault) || userAddresses.length === 0
+          };
+          let updated = userAddresses;
+          if (newAddr.isDefault) updated = updated.map((a) => ({ ...a, isDefault: false }));
+          updated.push(newAddr);
+          addressesDb[userId] = updated;
+          writeDb('addresses', addressesDb);
+          return sendJson(res, 201, { address: newAddr, addresses: updated });
+        }
+
+        if (req.method === 'PUT' && pathname.startsWith('/api/addresses/')) {
+          const addrId = decodeURIComponent(pathname.replace('/api/addresses/', ''));
+          const idx = userAddresses.findIndex((a) => a.id === addrId);
+          if (idx === -1) return sendJson(res, 404, { error: 'Address not found' });
+          const body = await readJsonBody(req);
+          let updated = [...userAddresses];
+          if (body.isDefault) updated = updated.map((a) => ({ ...a, isDefault: false }));
+          updated[idx] = { ...updated[idx], ...body, id: addrId, userId };
+          addressesDb[userId] = updated;
+          writeDb('addresses', addressesDb);
+          return sendJson(res, 200, { address: updated[idx], addresses: updated });
+        }
+
+        if (req.method === 'DELETE' && pathname.startsWith('/api/addresses/')) {
+          const addrId = decodeURIComponent(pathname.replace('/api/addresses/', ''));
+          const filtered = userAddresses.filter((a) => a.id !== addrId);
+          if (filtered.length === userAddresses.length) return sendJson(res, 404, { error: 'Address not found' });
+          if (filtered.length > 0 && !filtered.some((a) => a.isDefault)) filtered[0].isDefault = true;
+          addressesDb[userId] = filtered;
+          writeDb('addresses', addressesDb);
+          return sendJson(res, 200, { addresses: filtered });
+        }
+      }
+
+      // ==========================================
+      // 6. COUPON VALIDATION API (/api/coupons/validate)
+      // ==========================================
+      if (req.method === 'POST' && pathname === '/api/coupons/validate') {
+        const session = requireAuth(req, res);
+        if (!session) return;
+        const body = await readJsonBody(req);
+        const carts = readDb('carts', {});
+        const userCart = Array.isArray(carts[session.userId]) ? carts[session.userId] : [];
+        const basePricing = computeOrderPricing(userCart, body.deliveryOption || 'standard', '');
+        const evalRes = evaluateCoupon(body.code, basePricing.subtotal, session.userId, body.deliveryOption || 'standard');
+        if (!evalRes.valid) {
+          return sendJson(res, 400, { error: evalRes.error || 'Invalid coupon code.' });
+        }
+        const pricing = computeOrderPricing(userCart, body.deliveryOption || 'standard', body.code, session.userId);
+        return sendJson(res, 200, { coupon: evalRes.coupon, pricing });
+      }
+
+      // ==========================================
+      // 7. CUSTOMER ORDERS API (/api/orders*)
+      // ==========================================
+      if (pathname === '/api/orders' || pathname.startsWith('/api/orders/')) {
+        const session = requireAuth(req, res);
+        if (!session) return;
+        const userId = session.userId;
+        const ordersDb = readDb('orders', []);
+
+        if (req.method === 'GET' && pathname === '/api/orders') {
+          const userOrders = ordersDb
+            .filter((o) => o.userId === userId)
+            .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          return sendJson(res, 200, { orders: userOrders });
+        }
+
+        if (req.method === 'POST' && pathname === '/api/orders') {
+          const body = await readJsonBody(req);
+          const {
+            addressId,
+            deliveryOption = 'standard',
+            couponCode = '',
+            paymentMethod = 'cod',
+            paymentStatus,
+            paymentTransactionId
+          } = body;
+
+          const carts = readDb('carts', {});
+          const userCart = Array.isArray(carts[userId]) ? carts[userId] : [];
+          if (userCart.length === 0) return sendJson(res, 400, { error: 'Your cart is empty.' });
+
+          const addressesDb = readDb('addresses', {});
+          const userAddresses = Array.isArray(addressesDb[userId]) ? addressesDb[userId] : [];
+          const address = userAddresses.find((a) => a.id === addressId);
+          if (!address) return sendJson(res, 400, { error: 'Please select a valid delivery address.' });
+
+          if (!['cod', 'upi', 'card', 'netbanking'].includes(paymentMethod)) {
+            return sendJson(res, 400, { error: 'Invalid payment method.' });
+          }
+
+          const isOnline = paymentMethod !== 'cod';
+          if (isOnline && (paymentStatus !== 'paid' || !paymentTransactionId)) {
+            return sendJson(res, 402, {
+              error: 'Online payment verification failed. Payment must be completed before confirming order.'
+            });
+          }
+
+          // Transactional inventory check & deduction
+          const products = readDb('products', []);
+          for (const item of userCart) {
+            const prod = products.find((p) => p.id === item.productId && p.active !== false);
+            if (!prod) return sendJson(res, 400, { error: `Product ${item.name} is no longer available.` });
+            const avail = Number(prod.stockQuantity || 0);
+            if (avail < Number(item.quantity || 1)) {
+              return sendJson(res, 400, { error: `Insufficient stock for ${prod.name} (${avail} left).` });
+            }
+          }
+
+          const pricing = computeOrderPricing(userCart, deliveryOption, couponCode, userId);
+          if (pricing.items.length === 0) return sendJson(res, 400, { error: 'No valid products found in cart.' });
+
+          const now = Date.now();
+          const orderId = `ORD-${now.toString().slice(-6)}${crypto.randomBytes(1).toString('hex').toUpperCase()}`;
+
+          // Deduct stock & log movements
+          for (const item of pricing.items) {
+            const idx = products.findIndex((p) => p.id === item.productId);
+            if (idx !== -1) {
+              const prevStock = Number(products[idx].stockQuantity || 0);
+              const nextStock = Math.max(0, prevStock - item.quantity);
+              products[idx].stockQuantity = nextStock;
+              products[idx].availabilityStatus = computeAvailabilityStatus(
+                nextStock,
+                products[idx].lowStockThreshold
+              );
+              products[idx].inStock = nextStock > 0;
+              recordStockMovement({
+                productId: products[idx].id,
+                productName: products[idx].name,
+                previousStock: prevStock,
+                newStock: nextStock,
+                reason: `Order Placed (${orderId})`,
+                actor: session.email
+              });
+            }
+          }
+          writeDb('products', products);
+
+          // Record coupon usage
+          if (pricing.appliedCoupon) {
+            const coupons = readDb('coupons', []);
+            const cIdx = coupons.findIndex((c) => c.code === pricing.appliedCoupon);
+            if (cIdx !== -1) {
+              coupons[cIdx].usedCount = (coupons[cIdx].usedCount || 0) + 1;
+              coupons[cIdx].usedByUsers = [...new Set([...(coupons[cIdx].usedByUsers || []), userId])];
+              writeDb('coupons', coupons);
+            }
+          }
+
+          const order = {
+            id: orderId,
+            userId,
+            customerEmail: session.email,
+            customerName: address.fullName,
+            items: pricing.items,
+            address,
+            deliveryOption,
+            pricing,
+            paymentMethod,
+            paymentStatus: isOnline ? 'Paid' : 'Pending (COD)',
+            paymentTransactionId: isOnline ? String(paymentTransactionId) : null,
+            refundStatus: null,
+            courierName: '',
+            trackingNumber: '',
+            status: 'Placed',
+            statusHistory: [{ status: 'Placed', timestamp: now, note: 'Order placed successfully' }],
+            createdAt: now
+          };
+
+          ordersDb.push(order);
+          writeDb('orders', ordersDb);
+
+          carts[userId] = [];
+          writeDb('carts', carts);
+
+          return sendJson(res, 201, { order });
+        }
+
+        if (req.method === 'POST' && pathname.endsWith('/cancel')) {
+          const orderId = decodeURIComponent(pathname.replace('/api/orders/', '').replace('/cancel', ''));
+          const idx = ordersDb.findIndex((o) => o.id === orderId);
+          if (idx === -1) return sendJson(res, 404, { error: 'Order not found' });
+          if (ordersDb[idx].userId !== userId) return sendJson(res, 403, { error: 'Access denied' });
+          if (!['Placed', 'Confirmed', 'Processing'].includes(ordersDb[idx].status)) {
+            return sendJson(res, 400, { error: `Order cannot be cancelled once ${ordersDb[idx].status}.` });
+          }
+
+          // Restore stock
+          const products = readDb('products', []);
+          for (const it of ordersDb[idx].items || []) {
+            const pIdx = products.findIndex((p) => p.id === it.productId);
+            if (pIdx !== -1) {
+              const prevStock = Number(products[pIdx].stockQuantity || 0);
+              const nextStock = prevStock + Number(it.quantity || 1);
+              products[pIdx].stockQuantity = nextStock;
+              products[pIdx].availabilityStatus = computeAvailabilityStatus(
+                nextStock,
+                products[pIdx].lowStockThreshold
+              );
+              products[pIdx].inStock = true;
+              recordStockMovement({
+                productId: products[pIdx].id,
+                productName: products[pIdx].name,
+                previousStock: prevStock,
+                newStock: nextStock,
+                reason: `Order Cancelled (${orderId})`,
+                actor: session.email
+              });
+            }
+          }
+          writeDb('products', products);
+
+          ordersDb[idx].status = 'Cancelled';
+          if (ordersDb[idx].paymentStatus === 'Paid') {
+            ordersDb[idx].refundStatus = 'Refund Initiated';
+          }
+          ordersDb[idx].statusHistory.push({
+            status: 'Cancelled',
+            timestamp: Date.now(),
+            note: 'Cancelled by customer'
+          });
+          writeDb('orders', ordersDb);
+          return sendJson(res, 200, { order: ordersDb[idx] });
+        }
+
+        if (req.method === 'POST' && pathname.endsWith('/reorder')) {
+          const orderId = decodeURIComponent(pathname.replace('/api/orders/', '').replace('/reorder', ''));
+          const order = ordersDb.find((o) => o.id === orderId);
+          if (!order) return sendJson(res, 404, { error: 'Order not found' });
+          if (order.userId !== userId) return sendJson(res, 403, { error: 'Access denied' });
+
+          const carts = readDb('carts', {});
+          const userCart = Array.isArray(carts[userId]) ? carts[userId] : [];
+          for (const item of order.items) {
+            const idx = userCart.findIndex((c) => c.productId === item.productId && c.variantLabel === item.variantLabel);
+            if (idx >= 0) userCart[idx].quantity += item.quantity;
+            else {
+              userCart.push({
+                productId: item.productId,
+                brand: item.brand,
+                name: item.name,
+                image: item.image,
+                variantLabel: item.variantLabel,
+                price: item.price,
+                mrp: item.mrp || null,
+                quantity: item.quantity
+              });
+            }
+          }
+          carts[userId] = userCart;
+          writeDb('carts', carts);
+          const totalCount = userCart.reduce((s, it) => s + (Number(it.quantity) || 0), 0);
+          return sendJson(res, 200, { items: userCart, totalCount });
+        }
+
+        if (req.method === 'GET' && pathname.startsWith('/api/orders/')) {
+          const orderId = decodeURIComponent(pathname.replace('/api/orders/', ''));
+          const order = ordersDb.find((o) => o.id === orderId);
+          if (!order) return sendJson(res, 404, { error: 'Order not found' });
+          if (order.userId !== userId) return sendJson(res, 403, { error: 'Access denied' });
+          return sendJson(res, 200, { order });
+        }
+      }
+
+      // ==========================================
+      // 8. ADMIN E-COMMERCE ENDPOINTS (/api/admin/*) — STRICT ADMIN RBAC
+      // ==========================================
+      if (pathname.startsWith('/api/admin')) {
+        const admin = requireAdmin(req, res);
+        if (!admin) return;
+
+        // IMAGE UPLOAD
+        if (req.method === 'POST' && pathname === '/api/admin/upload') {
+          const body = await readJsonBody(req);
+          const { filename = 'upload.png', dataUrl = '' } = body;
+          const match = String(dataUrl).match(/^data:(image\/(?:png|jpeg|jpg|webp));base64,(.+)$/i);
+          if (!match) {
+            return sendJson(res, 400, { error: 'Only PNG, JPG, and WEBP images are supported.' });
+          }
+          const mime = match[1].toLowerCase();
+          const buffer = Buffer.from(match[2], 'base64');
+          if (buffer.length > 5 * 1024 * 1024) {
+            return sendJson(res, 400, { error: 'Image size must be under 5MB.' });
+          }
+          fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+          const ext = mime.includes('png') ? 'png' : mime.includes('webp') ? 'webp' : 'jpg';
+          const safeName = `${Date.now()}_${crypto.randomBytes(4).toString('hex')}.${ext}`;
+          fs.writeFileSync(path.join(UPLOADS_DIR, safeName), buffer);
+          logAdminActivity(admin.email, 'UPLOAD_IMAGE', filename, `/images/uploads/${safeName}`);
+          return sendJson(res, 201, { url: `/images/uploads/${safeName}` });
+        }
+
+        // ADMIN PRODUCTS CRUD (WITH PAGINATION, SEARCH, FILTER, SORT)
+        if (req.method === 'GET' && pathname === '/api/admin/products') {
+          const products = readDb('products', []);
+          const filtered = applyProductFilters(products, urlObj);
+          const page = Math.max(1, Number(urlObj.searchParams.get('page') || 1));
+          const limit = Math.max(1, Math.min(100, Number(urlObj.searchParams.get('limit') || 10)));
+          const total = filtered.length;
+          const totalPages = Math.max(1, Math.ceil(total / limit));
+          const paged = filtered.slice((page - 1) * limit, page * limit);
+          return sendJson(res, 200, { products: paged, total, page, totalPages });
+        }
+
+        if (req.method === 'POST' && pathname === '/api/admin/products') {
+          const body = await readJsonBody(req);
+          if (!body.name || !body.brand || Number(body.price) <= 0) {
+            return sendJson(res, 400, { error: 'Product name, brand, and valid positive price are required.' });
+          }
+          const products = readDb('products', []);
+          const id = body.id || `prod-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`;
+          if (products.some((p) => p.id === id)) {
+            return sendJson(res, 409, { error: 'Product ID already exists.' });
+          }
+          const price = Number(body.price);
+          const mrp = body.mrp ? Number(body.mrp) : null;
+          const discountPercent =
+            mrp && mrp > price ? Math.round(((mrp - price) / mrp) * 100) : body.discountPercent || null;
+          const stockQty = Math.max(0, Number(body.stockQuantity ?? 20));
+          const threshold = Math.max(1, Number(body.lowStockThreshold ?? 5));
+          const imgs = Array.isArray(body.images) && body.images.length > 0 ? body.images : [body.image || '/images/logo.png'];
+
+          const newProd = {
+            id,
+            sku: body.sku || `PTZ-${Math.floor(1000 + Math.random() * 9000)}`,
+            brand: String(body.brand).trim(),
+            name: String(body.name).trim(),
+            description: String(body.description || '').trim(),
+            weight: String(body.weight || 'Standard').trim(),
+            category: body.category || 'Food & Treats',
+            subcategory: body.subcategory || '',
+            petType: body.petType || 'Dogs',
+            petTypes: Array.isArray(body.petTypes)
+              ? body.petTypes
+              : String(body.petType || 'Dogs').split('&').map((s) => s.trim()),
+            price,
+            mrp,
+            discountPercent,
+            stockQuantity: stockQty,
+            lowStockThreshold: threshold,
+            availabilityStatus: computeAvailabilityStatus(stockQty, threshold),
+            inStock: stockQty > 0,
+            active: body.active !== false,
+            bestSeller: Boolean(body.bestSeller),
+            featured: Boolean(body.featured),
+            isNew: Boolean(body.isNew),
+            section: body.bestSeller ? 'best-sellers' : body.isNew ? 'new-arrivals' : discountPercent ? 'special-offers' : 'best-sellers',
+            image: imgs[0],
+            images: imgs,
+            rating: 4.8,
+            reviews: 12,
+            updatedAt: Date.now()
+          };
+          products.unshift(newProd);
+          writeDb('products', products);
+          recordStockMovement({
+            productId: newProd.id,
+            productName: newProd.name,
+            previousStock: 0,
+            newStock: stockQty,
+            reason: 'Initial Stock (Admin Created)',
+            actor: admin.email
+          });
+          logAdminActivity(admin.email, 'CREATE_PRODUCT', newProd.id, `${newProd.brand} ${newProd.name}`);
+          return sendJson(res, 201, { product: newProd });
+        }
+
+        if (req.method === 'PUT' && pathname.startsWith('/api/admin/products/')) {
+          const id = decodeURIComponent(pathname.replace('/api/admin/products/', ''));
+          const products = readDb('products', []);
+          const idx = products.findIndex((p) => p.id === id);
+          if (idx === -1) return sendJson(res, 404, { error: 'Product not found' });
+
+          const body = await readJsonBody(req);
+          const prevStock = Number(products[idx].stockQuantity || 0);
+          const nextStock =
+            body.stockQuantity !== undefined ? Math.max(0, Number(body.stockQuantity)) : prevStock;
+          const threshold =
+            body.lowStockThreshold !== undefined
+              ? Math.max(1, Number(body.lowStockThreshold))
+              : products[idx].lowStockThreshold || 5;
+          const price = body.price !== undefined ? Number(body.price) : products[idx].price;
+          if (Number.isNaN(price) || price <= 0) {
+            return sendJson(res, 400, { error: 'Price must be greater than 0.' });
+          }
+          const mrp = body.mrp !== undefined ? (body.mrp ? Number(body.mrp) : null) : products[idx].mrp;
+          const discountPercent =
+            mrp && mrp > price ? Math.round(((mrp - price) / mrp) * 100) : null;
+          const imgs =
+            Array.isArray(body.images) && body.images.length > 0
+              ? body.images
+              : body.image
+                ? [body.image]
+                : products[idx].images || [products[idx].image];
+
+          products[idx] = {
+            ...products[idx],
+            ...body,
+            id,
+            price,
+            mrp,
+            discountPercent,
+            stockQuantity: nextStock,
+            lowStockThreshold: threshold,
+            availabilityStatus: computeAvailabilityStatus(nextStock, threshold),
+            inStock: nextStock > 0,
+            image: imgs[0],
+            images: imgs,
+            updatedAt: Date.now()
+          };
+          writeDb('products', products);
+
+          if (nextStock !== prevStock) {
+            recordStockMovement({
+              productId: id,
+              productName: products[idx].name,
+              previousStock: prevStock,
+              newStock: nextStock,
+              reason: 'Admin Product Update',
+              actor: admin.email
+            });
+          }
+          logAdminActivity(admin.email, 'UPDATE_PRODUCT', id, products[idx].name);
+          return sendJson(res, 200, { product: products[idx] });
+        }
+
+        if (req.method === 'DELETE' && pathname.startsWith('/api/admin/products/')) {
+          const id = decodeURIComponent(pathname.replace('/api/admin/products/', ''));
+          const products = readDb('products', []);
+          const target = products.find((p) => p.id === id);
+          if (!target) return sendJson(res, 404, { error: 'Product not found' });
+          const nextList = products.filter((p) => p.id !== id);
+          writeDb('products', nextList);
+          logAdminActivity(admin.email, 'DELETE_PRODUCT', id, target.name);
+          return sendJson(res, 200, { deleted: id });
+        }
+
+        // ADMIN CATEGORIES CRUD
+        if (req.method === 'GET' && pathname === '/api/admin/categories') {
+          const categories = readDb('categories', []);
+          const products = readDb('products', []);
+          const enriched = categories.map((c) => ({
+            ...c,
+            productCount: products.filter(
+              (p) => (p.category || '').toLowerCase() === c.name.toLowerCase() && p.active !== false
+            ).length
+          }));
+          return sendJson(res, 200, { categories: enriched });
+        }
+
+        if (req.method === 'POST' && pathname === '/api/admin/categories') {
+          const body = await readJsonBody(req);
+          if (!body.name) return sendJson(res, 400, { error: 'Category name is required.' });
+          const categories = readDb('categories', []);
+          const slug =
+            body.slug ||
+            String(body.name)
+              .toLowerCase()
+              .replace(/&/g, '')
+              .replace(/\s+/g, '-')
+              .replace(/--+/g, '-');
+          if (categories.some((c) => c.slug === slug)) {
+            return sendJson(res, 409, { error: 'Category with this slug already exists.' });
+          }
+          const newCat = {
+            id: `cat-${slug}-${Date.now().toString().slice(-4)}`,
+            name: String(body.name).trim(),
+            slug,
+            description: String(body.description || '').trim(),
+            image: body.image || '',
+            bannerImage: body.bannerImage || '/images/food-treats-banner.jpg',
+            subcategories: Array.isArray(body.subcategories) ? body.subcategories : [],
+            active: body.active !== false
+          };
+          categories.push(newCat);
+          writeDb('categories', categories);
+          logAdminActivity(admin.email, 'CREATE_CATEGORY', newCat.id, newCat.name);
+          return sendJson(res, 201, { category: newCat });
+        }
+
+        if (req.method === 'PUT' && pathname.startsWith('/api/admin/categories/')) {
+          const id = decodeURIComponent(pathname.replace('/api/admin/categories/', ''));
+          const categories = readDb('categories', []);
+          const idx = categories.findIndex((c) => c.id === id);
+          if (idx === -1) return sendJson(res, 404, { error: 'Category not found' });
+          const body = await readJsonBody(req);
+          const oldName = categories[idx].name;
+          categories[idx] = { ...categories[idx], ...body, id };
+          writeDb('categories', categories);
+
+          if (body.name && body.name !== oldName) {
+            const products = readDb('products', []);
+            const updatedProds = products.map((p) =>
+              p.category === oldName ? { ...p, category: body.name } : p
+            );
+            writeDb('products', updatedProds);
+          }
+          logAdminActivity(admin.email, 'UPDATE_CATEGORY', id, categories[idx].name);
+          return sendJson(res, 200, { category: categories[idx] });
+        }
+
+        if (req.method === 'DELETE' && pathname.startsWith('/api/admin/categories/')) {
+          const id = decodeURIComponent(pathname.replace('/api/admin/categories/', ''));
+          const categories = readDb('categories', []);
+          const target = categories.find((c) => c.id === id);
+          if (!target) return sendJson(res, 404, { error: 'Category not found' });
+
+          const products = readDb('products', []);
+          const activeCount = products.filter(
+            (p) => (p.category || '').toLowerCase() === target.name.toLowerCase() && p.active !== false
+          ).length;
+          if (activeCount > 0) {
+            return sendJson(res, 409, {
+              error: `Cannot delete "${target.name}" because it contains ${activeCount} active product(s). Deactivate or reassign them first.`
+            });
+          }
+
+          writeDb('categories', categories.filter((c) => c.id !== id));
+          logAdminActivity(admin.email, 'DELETE_CATEGORY', id, target.name);
+          return sendJson(res, 200, { deleted: id });
+        }
+
+        // ADMIN INVENTORY MANAGEMENT
+        if (req.method === 'GET' && pathname === '/api/admin/inventory') {
+          const products = readDb('products', []);
+          const movements = readDb('stockMovements', []);
+          return sendJson(res, 200, { products, movements });
+        }
+
+        if (req.method === 'PUT' && pathname.startsWith('/api/admin/inventory/')) {
+          const productId = decodeURIComponent(pathname.replace('/api/admin/inventory/', ''));
+          const products = readDb('products', []);
+          const idx = products.findIndex((p) => p.id === productId);
+          if (idx === -1) return sendJson(res, 404, { error: 'Product not found' });
+
+          const body = await readJsonBody(req);
+          const prevStock = Number(products[idx].stockQuantity || 0);
+          const nextStock = Math.max(0, Number(body.stockQuantity ?? prevStock));
+          const threshold = Math.max(1, Number(body.lowStockThreshold ?? (products[idx].lowStockThreshold || 5)));
+
+          products[idx].stockQuantity = nextStock;
+          products[idx].lowStockThreshold = threshold;
+          products[idx].availabilityStatus = computeAvailabilityStatus(nextStock, threshold);
+          products[idx].inStock = nextStock > 0;
+          writeDb('products', products);
+
+          recordStockMovement({
+            productId,
+            productName: products[idx].name,
+            previousStock: prevStock,
+            newStock: nextStock,
+            reason: body.reason || 'Manual Admin Stock Adjustment',
+            actor: admin.email
+          });
+          logAdminActivity(admin.email, 'UPDATE_INVENTORY', productId, `${prevStock} -> ${nextStock}`);
+          return sendJson(res, 200, { product: products[idx] });
+        }
+
+        // ADMIN ORDERS MANAGEMENT
+        if (req.method === 'GET' && pathname === '/api/admin/orders') {
+          let orders = readDb('orders', []).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          const q = (urlObj.searchParams.get('q') || '').trim().toLowerCase();
+          const status = urlObj.searchParams.get('status');
+          const paymentStatus = urlObj.searchParams.get('paymentStatus');
+          const dateStr = urlObj.searchParams.get('date');
+
+          if (q) {
+            orders = orders.filter(
+              (o) =>
+                (o.id || '').toLowerCase().includes(q) ||
+                (o.customerName || '').toLowerCase().includes(q) ||
+                (o.customerEmail || '').toLowerCase().includes(q)
+            );
+          }
+          if (status && status !== 'all') {
+            orders = orders.filter((o) => o.status === status);
+          }
+          if (paymentStatus && paymentStatus !== 'all') {
+            orders = orders.filter((o) => (o.paymentStatus || '').toLowerCase().includes(paymentStatus.toLowerCase()));
+          }
+          if (dateStr) {
+            orders = orders.filter(
+              (o) => new Date(o.createdAt || 0).toISOString().slice(0, 10) === dateStr
+            );
+          }
+          return sendJson(res, 200, { orders });
+        }
+
+        if (req.method === 'PUT' && pathname.startsWith('/api/admin/orders/')) {
+          const orderId = decodeURIComponent(pathname.replace('/api/admin/orders/', ''));
+          const orders = readDb('orders', []);
+          const idx = orders.findIndex((o) => o.id === orderId);
+          if (idx === -1) return sendJson(res, 404, { error: 'Order not found' });
+
+          const body = await readJsonBody(req);
+          const prevStatus = orders[idx].status;
+          const nextStatus = body.status || prevStatus;
+
+          // Restore inventory if transitioning into Cancelled from a non-cancelled state
+          if (nextStatus === 'Cancelled' && prevStatus !== 'Cancelled') {
+            const products = readDb('products', []);
+            for (const it of orders[idx].items || []) {
+              const pIdx = products.findIndex((p) => p.id === it.productId);
+              if (pIdx !== -1) {
+                const prevStock = Number(products[pIdx].stockQuantity || 0);
+                const nextStock = prevStock + Number(it.quantity || 1);
+                products[pIdx].stockQuantity = nextStock;
+                products[pIdx].availabilityStatus = computeAvailabilityStatus(
+                  nextStock,
+                  products[pIdx].lowStockThreshold
+                );
+                products[pIdx].inStock = true;
+                recordStockMovement({
+                  productId: products[pIdx].id,
+                  productName: products[pIdx].name,
+                  previousStock: prevStock,
+                  newStock: nextStock,
+                  reason: `Admin Cancelled/Refunded (${orderId})`,
+                  actor: admin.email
+                });
+              }
+            }
+            writeDb('products', products);
+          }
+
+          if (body.courierName !== undefined) orders[idx].courierName = String(body.courierName).trim();
+          if (body.trackingNumber !== undefined) orders[idx].trackingNumber = String(body.trackingNumber).trim();
+          if (body.refundStatus !== undefined) orders[idx].refundStatus = body.refundStatus;
+          if (body.paymentStatus !== undefined) orders[idx].paymentStatus = body.paymentStatus;
+
+          if (nextStatus !== prevStatus) {
+            orders[idx].status = nextStatus;
+            orders[idx].statusHistory = orders[idx].statusHistory || [];
+            orders[idx].statusHistory.push({
+              status: nextStatus,
+              timestamp: Date.now(),
+              note: body.note || `Status updated to ${nextStatus} by admin`
+            });
+          }
+          orders[idx].updatedAt = Date.now();
+          writeDb('orders', orders);
+          logAdminActivity(admin.email, 'UPDATE_ORDER', orderId, `Status: ${nextStatus}`);
+          return sendJson(res, 200, { order: orders[idx] });
+        }
+
+        // ADMIN COUPONS CRUD
+        if (req.method === 'GET' && pathname === '/api/admin/coupons') {
+          return sendJson(res, 200, { coupons: getSyncedCoupons() });
+        }
+
+        if (req.method === 'POST' && pathname === '/api/admin/coupons') {
+          const body = await readJsonBody(req);
+          const code = String(body.code || '').trim().toUpperCase();
+          if (!code) return sendJson(res, 400, { error: 'Coupon code is required.' });
+          const coupons = getSyncedCoupons();
+          if (coupons.some((c) => c.code.toUpperCase() === code)) {
+            return sendJson(res, 409, { error: `Coupon ${code} already exists.` });
+          }
+          const newCoupon = {
+            id: `cpn-${Date.now()}`,
+            code,
+            type: body.type || 'percent',
+            value: Number(body.value || 0),
+            minOrder: Number(body.minOrder || 0),
+            maxDiscount: body.maxDiscount ? Number(body.maxDiscount) : null,
+            startDate: body.startDate || new Date().toISOString().slice(0, 10),
+            expiryDate: body.expiryDate || '2027-12-31',
+            usageLimit: Number(body.usageLimit || 100),
+            usedCount: 0,
+            usedByUsers: [],
+            active: body.active !== false,
+            description: String(body.description || '').trim()
+          };
+          coupons.unshift(newCoupon);
+          writeDb('coupons', coupons);
+          logAdminActivity(admin.email, 'CREATE_COUPON', code, newCoupon.description);
+          return sendJson(res, 201, { coupon: newCoupon });
+        }
+
+        if (req.method === 'PUT' && pathname.startsWith('/api/admin/coupons/')) {
+          const id = decodeURIComponent(pathname.replace('/api/admin/coupons/', ''));
+          const coupons = getSyncedCoupons();
+          const idx = coupons.findIndex((c) => c.id === id);
+          if (idx === -1) return sendJson(res, 404, { error: 'Coupon not found' });
+          const body = await readJsonBody(req);
+          coupons[idx] = { ...coupons[idx], ...body, id };
+          writeDb('coupons', coupons);
+          logAdminActivity(admin.email, 'UPDATE_COUPON', coupons[idx].code, `Active: ${coupons[idx].active}`);
+          return sendJson(res, 200, { coupon: coupons[idx] });
+        }
+
+        if (req.method === 'DELETE' && pathname.startsWith('/api/admin/coupons/')) {
+          const id = decodeURIComponent(pathname.replace('/api/admin/coupons/', ''));
+          const coupons = getSyncedCoupons();
+          const target = coupons.find((c) => c.id === id);
+          if (!target) return sendJson(res, 404, { error: 'Coupon not found' });
+          writeDb('coupons', coupons.filter((c) => c.id !== id));
+          logAdminActivity(admin.email, 'DELETE_COUPON', target.code);
+          return sendJson(res, 200, { deleted: id });
+        }
+
+        // ADMIN ANALYTICS & CSV REPORT EXPORT
+        if (req.method === 'GET' && pathname === '/api/admin/analytics') {
+          const orders = readDb('orders', []);
+          const products = readDb('products', []);
+          const range = urlObj.searchParams.get('range') || 'all';
+          const start = urlObj.searchParams.get('start') || '';
+          const end = urlObj.searchParams.get('end') || '';
+          const analytics = buildAnalytics(orders, products, range, start, end);
+          return sendJson(res, 200, analytics);
+        }
+
+        if (req.method === 'GET' && pathname === '/api/admin/analytics/csv') {
+          const orders = readDb('orders', []);
+          const rows = [
+            ['Order ID', 'Date', 'Customer', 'Email', 'Status', 'Payment Method', 'Payment Status', 'Subtotal (INR)', 'Coupon Discount', 'Delivery Fee', 'Total (INR)'].join(',')
+          ];
+          for (const o of orders) {
+            rows.push([
+              o.id,
+              new Date(o.createdAt || 0).toISOString().slice(0, 10),
+              `"${(o.customerName || '').replace(/"/g, '""')}"`,
+              o.customerEmail || '',
+              o.status,
+              o.paymentMethod,
+              o.paymentStatus,
+              o.pricing?.subtotal || 0,
+              o.pricing?.couponDiscount || 0,
+              o.pricing?.deliveryFee || 0,
+              o.pricing?.totalAmount || 0
+            ].join(','));
+          }
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+          res.setHeader('Content-Disposition', 'attachment; filename="petzy-sales-report.csv"');
+          return res.end(rows.join('\n'));
+        }
+
+        // ADMIN ACTIVITY LOGS & NOTIFICATIONS
+        if (req.method === 'GET' && pathname === '/api/admin/activity-logs') {
+          return sendJson(res, 200, { logs: readDb('activityLogs', []) });
+        }
+
+        if (req.method === 'GET' && pathname === '/api/admin/notifications') {
+          const orders = readDb('orders', []);
+          const products = readDb('products', []);
+          const enquiries = readDb('enquiries', []);
+          const recentOrders = orders.filter((o) => o.status === 'Placed').slice(0, 5);
+          const lowStock = products.filter(
+            (p) => p.active !== false && (Number(p.stockQuantity) || 0) <= (p.lowStockThreshold || 5)
+          );
+          const newEnquiries = enquiries.filter((e) => e.status === 'New').slice(0, 10);
+          return sendJson(res, 200, {
+            recentOrders,
+            lowStock,
+            newEnquiries,
+            newEnquiryCount: enquiries.filter((e) => e.status === 'New').length
+          });
+        }
+
+        // ADMIN ENQUIRIES MANAGEMENT
+        if (req.method === 'GET' && pathname === '/api/admin/enquiries') {
+          const allEnquiries = readDb('enquiries', []);
+          const counts = {
+            total: allEnquiries.length,
+            newCount: allEnquiries.filter((e) => e.status === 'New').length,
+            inProgressCount: allEnquiries.filter((e) => e.status === 'In Progress').length,
+            repliedCount: allEnquiries.filter((e) => e.status === 'Replied').length,
+            resolvedCount: allEnquiries.filter((e) => e.status === 'Resolved').length
+          };
+
+          const q = (urlObj.searchParams.get('q') || '').trim().toLowerCase();
+          const status = urlObj.searchParams.get('status') || '';
+          const category = urlObj.searchParams.get('category') || '';
+          const dateStr = urlObj.searchParams.get('date') || '';
+          const sort = urlObj.searchParams.get('sort') || 'newest';
+          const page = Math.max(1, Number(urlObj.searchParams.get('page') || 1));
+          const limit = Math.max(1, Math.min(100, Number(urlObj.searchParams.get('limit') || 10)));
+
+          let filtered = [...allEnquiries];
+          if (q) {
+            filtered = filtered.filter(
+              (e) =>
+                (e.id || '').toLowerCase().includes(q) ||
+                (e.customerName || '').toLowerCase().includes(q) ||
+                (e.email || '').toLowerCase().includes(q) ||
+                (e.subject || '').toLowerCase().includes(q)
+            );
+          }
+          if (status && status !== 'all') {
+            filtered = filtered.filter((e) => e.status === status);
+          }
+          if (category && category !== 'all') {
+            filtered = filtered.filter((e) => e.category === category);
+          }
+          if (dateStr) {
+            filtered = filtered.filter(
+              (e) => new Date(e.createdAt || 0).toISOString().slice(0, 10) === dateStr
+            );
+          }
+
+          filtered.sort((a, b) =>
+            sort === 'oldest'
+              ? (a.createdAt || 0) - (b.createdAt || 0)
+              : (b.createdAt || 0) - (a.createdAt || 0)
+          );
+
+          const total = filtered.length;
+          const totalPages = Math.max(1, Math.ceil(total / limit));
+          const safePage = Math.min(page, totalPages);
+          const items = filtered.slice((safePage - 1) * limit, safePage * limit);
+
+          return sendJson(res, 200, {
+            enquiries: items,
+            counts,
+            total,
+            page: safePage,
+            limit,
+            totalPages
+          });
+        }
+
+        if (req.method === 'GET' && pathname.startsWith('/api/admin/enquiries/')) {
+          const id = decodeURIComponent(pathname.replace('/api/admin/enquiries/', ''));
+          const enquiries = readDb('enquiries', []);
+          const found = enquiries.find((e) => e.id === id);
+          if (!found) return sendJson(res, 404, { error: 'Enquiry not found.' });
+          return sendJson(res, 200, { enquiry: found });
+        }
+
+        if (req.method === 'PUT' && /^\/api\/admin\/enquiries\/[^/]+\/status$/.test(pathname)) {
+          const id = decodeURIComponent(
+            pathname.replace('/api/admin/enquiries/', '').replace('/status', '')
+          );
+          const body = await readJsonBody(req);
+          const allowed = ['New', 'In Progress', 'Replied', 'Resolved'];
+          if (!allowed.includes(body.status)) {
+            return sendJson(res, 400, { error: 'Invalid enquiry status.' });
+          }
+          const enquiries = readDb('enquiries', []);
+          const idx = enquiries.findIndex((e) => e.id === id);
+          if (idx === -1) return sendJson(res, 404, { error: 'Enquiry not found.' });
+
+          enquiries[idx].status = body.status;
+          enquiries[idx].updatedAt = Date.now();
+          writeDb('enquiries', enquiries);
+          logAdminActivity(admin.email, 'UPDATE_ENQUIRY_STATUS', id, `Status -> ${body.status}`);
+          return sendJson(res, 200, { enquiry: enquiries[idx] });
+        }
+
+        if (req.method === 'POST' && /^\/api\/admin\/enquiries\/[^/]+\/notes$/.test(pathname)) {
+          const id = decodeURIComponent(
+            pathname.replace('/api/admin/enquiries/', '').replace('/notes', '')
+          );
+          const body = await readJsonBody(req);
+          const noteText = String(body.note || '').trim();
+          if (!noteText) return sendJson(res, 400, { error: 'Internal note cannot be empty.' });
+
+          const enquiries = readDb('enquiries', []);
+          const idx = enquiries.findIndex((e) => e.id === id);
+          if (idx === -1) return sendJson(res, 404, { error: 'Enquiry not found.' });
+
+          const noteEntry = {
+            id: `NOTE-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+            note: noteText,
+            adminEmail: admin.email,
+            createdAt: Date.now()
+          };
+          enquiries[idx].internalNotes = [noteEntry, ...(enquiries[idx].internalNotes || [])];
+          enquiries[idx].updatedAt = Date.now();
+          writeDb('enquiries', enquiries);
+          logAdminActivity(admin.email, 'ADD_ENQUIRY_NOTE', id, noteText.slice(0, 80));
+          return sendJson(res, 201, { enquiry: enquiries[idx], note: noteEntry });
+        }
+
+        if (req.method === 'POST' && /^\/api\/admin\/enquiries\/[^/]+\/responses$/.test(pathname)) {
+          const id = decodeURIComponent(
+            pathname.replace('/api/admin/enquiries/', '').replace('/responses', '')
+          );
+          const body = await readJsonBody(req);
+          const msg = String(body.message || '').trim();
+          if (!msg) return sendJson(res, 400, { error: 'Response details cannot be empty.' });
+
+          const enquiries = readDb('enquiries', []);
+          const idx = enquiries.findIndex((e) => e.id === id);
+          if (idx === -1) return sendJson(res, 404, { error: 'Enquiry not found.' });
+
+          const respEntry = {
+            id: `RESP-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+            message: msg,
+            channel: String(body.channel || 'Email / Manual Contact').trim(),
+            adminEmail: admin.email,
+            sentAt: Date.now()
+          };
+          enquiries[idx].responses = [respEntry, ...(enquiries[idx].responses || [])];
+          if (body.markReplied !== false && enquiries[idx].status !== 'Resolved') {
+            enquiries[idx].status = 'Replied';
+          }
+          enquiries[idx].updatedAt = Date.now();
+          writeDb('enquiries', enquiries);
+          logAdminActivity(admin.email, 'RECORD_ENQUIRY_RESPONSE', id, respEntry.channel);
+          return sendJson(res, 201, { enquiry: enquiries[idx], response: respEntry });
+        }
+
+        if (req.method === 'DELETE' && pathname.startsWith('/api/admin/enquiries/')) {
+          const id = decodeURIComponent(pathname.replace('/api/admin/enquiries/', ''));
+          const enquiries = readDb('enquiries', []);
+          const exists = enquiries.some((e) => e.id === id);
+          if (!exists) return sendJson(res, 404, { error: 'Enquiry not found.' });
+          const next = enquiries.filter((e) => e.id !== id);
+          writeDb('enquiries', next);
+          logAdminActivity(admin.email, 'DELETE_ENQUIRY', id, 'Enquiry deleted');
+          return sendJson(res, 200, { deleted: true, id });
+        }
+
+        if (req.method === 'GET' && pathname === '/api/admin/customers-orders') {
+          const orders = readDb('orders', []);
+          return sendJson(res, 200, { orders });
+        }
+
+        return sendJson(res, 404, { error: 'Admin endpoint not found' });
+      }
+
+      // ==========================================
+      // PUBLIC & CUSTOMER ENQUIRIES API (/api/enquiries*)
+      // ==========================================
+      if (req.method === 'POST' && pathname === '/api/enquiries') {
+        const body = await readJsonBody(req);
+        const customerName = String(body.customerName || body.name || '').trim();
+        const email = String(body.email || '').trim();
+        const phone = String(body.phone || '').trim();
+        const subject = String(body.subject || '').trim();
+        const category = String(body.category || 'General Enquiry').trim();
+        const orderId = String(body.orderId || '').trim();
+        const message = String(body.message || '').trim();
+
+        if (!customerName || !email || !phone || !subject || !message) {
+          return sendJson(res, 400, {
+            error: 'Name, email, phone number, subject, and message are required.'
+          });
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          return sendJson(res, 400, { error: 'Please provide a valid email address.' });
+        }
+
+        const session = getAuthenticatedSessionUser(req);
+        const enquiries = readDb('enquiries', []);
+        const newEnquiry = {
+          id: `ENQ-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
+          customerId: session ? session.userId : null,
+          customerName,
+          email,
+          phone,
+          subject,
+          category,
+          orderId: orderId || null,
+          message,
+          status: 'New',
+          internalNotes: [],
+          responses: [],
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        };
+
+        enquiries.unshift(newEnquiry);
+        writeDb('enquiries', enquiries);
+
+        const { internalNotes, ...publicSafe } = newEnquiry;
+        return sendJson(res, 201, { enquiry: publicSafe });
+      }
+
+      if (req.method === 'GET' && pathname === '/api/enquiries/mine') {
+        const session = requireAuth(req, res);
+        if (!session) return;
+        const enquiries = readDb('enquiries', []);
+        const mine = enquiries
+          .filter((e) => e.customerId && e.customerId === session.userId)
+          .map(({ internalNotes, ...rest }) => rest);
+        return sendJson(res, 200, { enquiries: mine });
+      }
+
+      return sendJson(res, 404, { error: 'API endpoint not found' });
+    } catch (err) {
+      return sendJson(res, 500, { error: err.message || 'Internal server error' });
+    }
+  });
+}

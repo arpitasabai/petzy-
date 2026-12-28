@@ -16,16 +16,30 @@ import { renderPetProfile, setupPetProfileEvents } from './pages/pet-profile.js'
 import { renderScheduleAppointment, setupScheduleAppointmentEvents, resetBookingState } from './pages/schedule-appointment.js';
 import { renderAdmin, setupAdminEvents } from './pages/admin.js';
 import { renderAdminLogin, setupAdminLoginEvents } from './pages/admin/admin-login.js';
+import { renderPetShop, setupPetShopEvents } from './pages/pet-shop.js';
+import { renderPetShopCollection, setupPetShopCollectionEvents } from './pages/pet-shop-collection.js';
+import { renderPetLandingPage, setupPetLandingEvents } from './pages/pet-shop-pet-landing.js';
+import { mountPetShopProductDetail } from './pages/pet-shop-product-detail.js';
+import { renderWishlistPage, setupWishlistPageEvents } from './pages/pet-shop-wishlist.js';
+import { renderCartPage, setupCartPageEvents } from './pages/pet-shop-cart.js';
+import { renderCheckoutPage, setupCheckoutPageEvents } from './pages/pet-shop-checkout.js';
+import { renderOrdersPage, setupOrdersPageEvents } from './pages/pet-shop-orders.js';
 import { updateActiveNav } from './components/header.js';
 import { getDoctorById, getServiceById } from './services/storage.js';
 import { getSmartParentRoute } from './components/back-button.js';
 import { getCurrentUser, isAdmin } from './services/auth.js';
+import { setPendingCartAction } from './services/shop-state.js';
 import { showToast } from './components/toast.js';
 
 const routes = {
   '/': { render: renderHome, setup: setupHomeEvents, title: 'PETZY — Because Every Paw Deserves the Best Care' },
   '/about': { render: renderAbout, setup: setupAboutEvents, title: 'About Us — PETZY Veterinary Care' },
   '/services': { render: renderServices, setup: setupServicesEvents, title: 'Services — PETZY Veterinary Hospital' },
+  '/pet-shop': { render: renderPetShop, setup: setupPetShopEvents, title: 'Pet Shop — PETZY Veterinary & Pet Care' },
+  '/pet-shop/wishlist': { render: renderWishlistPage, setup: setupWishlistPageEvents, title: 'My Wishlist — PETZY Pet Shop' },
+  '/pet-shop/cart': { render: renderCartPage, setup: setupCartPageEvents, title: 'Shopping Cart — PETZY Pet Shop' },
+  '/pet-shop/checkout': { render: renderCheckoutPage, setup: setupCheckoutPageEvents, title: 'Checkout — PETZY Pet Shop' },
+  '/pet-shop/orders': { render: () => renderOrdersPage(null), setup: () => setupOrdersPageEvents(null), title: 'My Orders — PETZY Pet Shop' },
   '/service-detail': { render: renderServiceDetail, setup: setupServiceDetailEvents, title: 'Veterinary Consultation — PETZY' },
   '/veterinarians': { render: renderVeterinarians, setup: setupVeterinariansEvents, title: 'Meet Our Veterinary Experts — PETZY' },
   '/veterinarian-profile': { render: renderVeterinarianProfile, setup: setupVeterinarianProfileEvents, title: 'Veterinarian Profile — PETZY' },
@@ -121,6 +135,31 @@ export function handleRoute() {
     return;
   }
 
+  // Guard 4: Pet Shop Cart, Wishlist, Checkout & Orders require authenticated PETZY user
+  const protectedShopPaths = ['/pet-shop/cart', '/pet-shop/wishlist', '/pet-shop/checkout', '/pet-shop/orders'];
+  if (
+    (protectedShopPaths.includes(cleanPath) || cleanPath.startsWith('/pet-shop/orders/')) &&
+    !currentUser
+  ) {
+    setPendingCartAction({ returnHash: `#${cleanPath}` });
+    showToast('Please sign in to your PETZY account to continue.', 'coral', 'fa-solid fa-user-lock');
+    window.location.hash = '#/login';
+    return;
+  }
+
+  // 4. Individual Order Details route: /pet-shop/orders/:orderId
+  if (cleanPath.startsWith('/pet-shop/orders/')) {
+    const orderId = decodeURIComponent(
+      cleanPath.replace('/pet-shop/orders/', '').replace(/\/$/, '')
+    );
+    appRoot.innerHTML = renderOrdersPage(orderId);
+    setupOrdersPageEvents(orderId);
+    document.title = `Order ${orderId} — PETZY Pet Shop`;
+    updateActiveNav('/pet-shop');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return;
+  }
+
   // 1. Dynamic veterinarian profile route: /veterinarians/:doctorId
   if (cleanPath.startsWith('/veterinarians/') && cleanPath.length > '/veterinarians/'.length) {
     const doctorId = cleanPath.replace('/veterinarians/', '').replace(/\/$/, '');
@@ -197,7 +236,55 @@ export function handleRoute() {
     return;
   }
 
-  // 4. Standard static routes
+  // 4. Individual Product Details route: /pet-shop/product/:productId
+  if (cleanPath.startsWith('/pet-shop/product/')) {
+    const productId = decodeURIComponent(
+      cleanPath.replace('/pet-shop/product/', '').replace(/\/$/, '')
+    );
+    updateActiveNav('/pet-shop');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    mountPetShopProductDetail(productId, appRoot);
+    return;
+  }
+
+  // 5. Pet Shop "Shop by Pet" category landing & sub-routes: /pet-shop/shop-by-pet*
+  if (cleanPath === '/pet-shop/shop-by-pet' || cleanPath.startsWith('/pet-shop/shop-by-pet/')) {
+    appRoot.innerHTML = renderPetLandingPage(cleanPath);
+    if (typeof setupPetLandingEvents === 'function') {
+      setupPetLandingEvents();
+    }
+    document.title = `Shop by Pet — PETZY Pet Shop`;
+    updateActiveNav('/pet-shop');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return;
+  }
+
+  // 5. Exact static Pet Shop routes (/pet-shop/cart, /pet-shop/wishlist, /pet-shop/checkout, /pet-shop/orders)
+  if (cleanPath.startsWith('/pet-shop/') && routes[cleanPath]) {
+    const route = routes[cleanPath];
+    appRoot.innerHTML = route.render();
+    if (typeof route.setup === 'function') {
+      route.setup();
+    }
+    document.title = route.title;
+    updateActiveNav('/pet-shop');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return;
+  }
+
+  // 6. Other Pet Shop collection & category sub-routes: /pet-shop/*
+  if (cleanPath.startsWith('/pet-shop/')) {
+    appRoot.innerHTML = renderPetShopCollection(cleanPath);
+    if (typeof setupPetShopCollectionEvents === 'function') {
+      setupPetShopCollectionEvents();
+    }
+    document.title = `Pet Shop — PETZY Veterinary & Pet Care`;
+    updateActiveNav('/pet-shop');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return;
+  }
+
+  // 6. Standard static routes
   const route = routes[cleanPath] || routes['/'];
   appRoot.innerHTML = route.render();
   if (typeof route.setup === 'function') {

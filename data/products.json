@@ -1,0 +1,1942 @@
+[
+  {
+    "id": "rc-mini-adult-2kg",
+    "brand": "Royal Canin",
+    "name": "Mini Adult Dry Dog Food",
+    "weight": "2 kg",
+    "category": "Food & Treats",
+    "subcategory": "Dog Food",
+    "petType": "Dogs",
+    "price": 1899,
+    "mrp": 2140,
+    "discountPercent": 11,
+    "inStock": true,
+    "section": "best-sellers",
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/Frame_1707487412_a54f97a5-61ae-4f0a-96e6-ac4f83426cce.png?v=1767783711",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/Frame_1707487412_a54f97a5-61ae-4f0a-96e6-ac4f83426cce.png?v=1767783711"
+    ],
+    "petTypes": [
+      "Dogs"
+    ],
+    "stockQuantity": 12,
+    "availabilityStatus": "In Stock",
+    "description": "Royal Canin Mini Adult Dry Dog Food (2 kg) is a vet-reviewed dog food essential crafted for Dogs. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "2 kg",
+        "price": 1899,
+        "mrp": 2140
+      },
+      {
+        "label": "Value Pack (2x 2 kg)",
+        "price": 3323,
+        "mrp": 3745
+      }
+    ],
+    "benefits": [
+      "Genuine Royal Canin quality and sealed packaging",
+      "Formulated and sized specifically for Dogs",
+      "Category: Food & Treats — Dog Food",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Royal Canin",
+      "Category": "Food & Treats",
+      "Subcategory": "Dog Food",
+      "Weight / Size": "2 kg",
+      "Suitable For": "Dogs",
+      "Availability": "In Stock (12 units)"
+    },
+    "rating": 4.6,
+    "reviews": 38,
+    "sku": "PTZ-101",
+    "active": true,
+    "featured": true,
+    "bestSeller": true,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "whiskas-ocean-fish-1200g",
+    "brand": "Whiskas",
+    "name": "Adult Ocean Fish Dry Cat Food",
+    "weight": "1.2 kg",
+    "category": "Food & Treats",
+    "subcategory": "Cat Food",
+    "petType": "Cats",
+    "price": 415,
+    "mrp": 450,
+    "discountPercent": 8,
+    "inStock": true,
+    "section": "best-sellers",
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/3_23.jpg?v=1764332464",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/3_23.jpg?v=1764332464"
+    ],
+    "petTypes": [
+      "Cats"
+    ],
+    "stockQuantity": 19,
+    "availabilityStatus": "In Stock",
+    "description": "Whiskas Adult Ocean Fish Dry Cat Food (1.2 kg) is a vet-reviewed cat food essential crafted for Cats. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "1.2 kg",
+        "price": 415,
+        "mrp": 450
+      },
+      {
+        "label": "Value Pack (2x 1.2 kg)",
+        "price": 726,
+        "mrp": 788
+      }
+    ],
+    "benefits": [
+      "Genuine Whiskas quality and sealed packaging",
+      "Formulated and sized specifically for Cats",
+      "Category: Food & Treats — Cat Food",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Whiskas",
+      "Category": "Food & Treats",
+      "Subcategory": "Cat Food",
+      "Weight / Size": "1.2 kg",
+      "Suitable For": "Cats",
+      "Availability": "In Stock (19 units)"
+    },
+    "rating": 4.7,
+    "reviews": 57,
+    "sku": "PTZ-102",
+    "active": true,
+    "featured": true,
+    "bestSeller": true,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "drools-focus-adult-1200g",
+    "brand": "Drools",
+    "name": "Focus Super Premium Adult Dog Food",
+    "weight": "1.2 kg",
+    "category": "Food & Treats",
+    "subcategory": "Dog Food",
+    "petType": "Dogs",
+    "price": 727,
+    "mrp": 799,
+    "discountPercent": 9,
+    "inStock": true,
+    "section": "best-sellers",
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/1218_26b59d9d-d964-40cb-8812-5737729b7b81.jpg?v=1780646269",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/1218_26b59d9d-d964-40cb-8812-5737729b7b81.jpg?v=1780646269"
+    ],
+    "petTypes": [
+      "Dogs"
+    ],
+    "stockQuantity": 26,
+    "availabilityStatus": "In Stock",
+    "description": "Drools Focus Super Premium Adult Dog Food (1.2 kg) is a vet-reviewed dog food essential crafted for Dogs. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "1.2 kg",
+        "price": 727,
+        "mrp": 799
+      },
+      {
+        "label": "Value Pack (2x 1.2 kg)",
+        "price": 1272,
+        "mrp": 1398
+      }
+    ],
+    "benefits": [
+      "Genuine Drools quality and sealed packaging",
+      "Formulated and sized specifically for Dogs",
+      "Category: Food & Treats — Dog Food",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Drools",
+      "Category": "Food & Treats",
+      "Subcategory": "Dog Food",
+      "Weight / Size": "1.2 kg",
+      "Suitable For": "Dogs",
+      "Availability": "In Stock (26 units)"
+    },
+    "rating": 4.8,
+    "reviews": 76,
+    "sku": "PTZ-103",
+    "active": true,
+    "featured": true,
+    "bestSeller": true,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "skatrs-rope-toy",
+    "brand": "SKATRS",
+    "name": "Handmade Durable Rope Chew Toy",
+    "weight": "180 g",
+    "category": "Toys & Accessories",
+    "subcategory": "Chew & Rope Toys",
+    "petType": "Dogs & Cats",
+    "price": 79,
+    "mrp": 149,
+    "discountPercent": 47,
+    "inStock": true,
+    "section": "best-sellers",
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/Frame_1405175388.png?v=1730120439",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/Frame_1405175388.png?v=1730120439"
+    ],
+    "petTypes": [
+      "Dogs",
+      "Cats"
+    ],
+    "stockQuantity": 33,
+    "availabilityStatus": "In Stock",
+    "description": "SKATRS Handmade Durable Rope Chew Toy (180 g) is a vet-reviewed chew & rope toys essential crafted for Dogs & Cats. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "180 g",
+        "price": 79,
+        "mrp": 149
+      },
+      {
+        "label": "Value Pack (2x 180 g)",
+        "price": 138,
+        "mrp": 261
+      }
+    ],
+    "benefits": [
+      "Genuine SKATRS quality and sealed packaging",
+      "Formulated and sized specifically for Dogs & Cats",
+      "Category: Toys & Accessories — Chew & Rope Toys",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "SKATRS",
+      "Category": "Toys & Accessories",
+      "Subcategory": "Chew & Rope Toys",
+      "Weight / Size": "180 g",
+      "Suitable For": "Dogs & Cats",
+      "Availability": "In Stock (33 units)"
+    },
+    "rating": 4.9,
+    "reviews": 95,
+    "sku": "PTZ-104",
+    "active": true,
+    "featured": true,
+    "bestSeller": true,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "skatrs-slicker-brush",
+    "brand": "SKATRS",
+    "name": "Self Clean Slicker Grooming Brush",
+    "weight": "1 pc",
+    "category": "Grooming & Hygiene",
+    "subcategory": "Brushes & Combs",
+    "petType": "Dogs & Cats",
+    "price": 299,
+    "mrp": 399,
+    "discountPercent": 25,
+    "inStock": true,
+    "section": "best-sellers",
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/SKATRS_TOYS_26.png?v=1733150917",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/SKATRS_TOYS_26.png?v=1733150917"
+    ],
+    "petTypes": [
+      "Dogs",
+      "Cats"
+    ],
+    "stockQuantity": 40,
+    "availabilityStatus": "In Stock",
+    "description": "SKATRS Self Clean Slicker Grooming Brush (1 pc) is a vet-reviewed brushes & combs essential crafted for Dogs & Cats. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "1 pc",
+        "price": 299,
+        "mrp": 399
+      },
+      {
+        "label": "Value Pack (2x 1 pc)",
+        "price": 523,
+        "mrp": 698
+      }
+    ],
+    "benefits": [
+      "Genuine SKATRS quality and sealed packaging",
+      "Formulated and sized specifically for Dogs & Cats",
+      "Category: Grooming & Hygiene — Brushes & Combs",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "SKATRS",
+      "Category": "Grooming & Hygiene",
+      "Subcategory": "Brushes & Combs",
+      "Weight / Size": "1 pc",
+      "Suitable For": "Dogs & Cats",
+      "Availability": "In Stock (40 units)"
+    },
+    "rating": 4.6,
+    "reviews": 114,
+    "sku": "PTZ-105",
+    "active": true,
+    "featured": true,
+    "bestSeller": true,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "earthbath-shampoo-472ml",
+    "brand": "EarthBath",
+    "name": "Hypo-Allergenic Fragrance Free Shampoo",
+    "weight": "472 ml",
+    "category": "Grooming & Hygiene",
+    "subcategory": "Shampoos & Conditioners",
+    "petType": "Dogs & Cats",
+    "price": 1750,
+    "mrp": 1950,
+    "discountPercent": 10,
+    "inStock": true,
+    "section": "best-sellers",
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/GroomingShampoo_3_e895e6f3-5951-4ad4-8b66-36adfea3078a-651127.png?v=1696496187",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/GroomingShampoo_3_e895e6f3-5951-4ad4-8b66-36adfea3078a-651127.png?v=1696496187"
+    ],
+    "petTypes": [
+      "Dogs",
+      "Cats"
+    ],
+    "stockQuantity": 13,
+    "availabilityStatus": "In Stock",
+    "description": "EarthBath Hypo-Allergenic Fragrance Free Shampoo (472 ml) is a vet-reviewed shampoos & conditioners essential crafted for Dogs & Cats. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "472 ml",
+        "price": 1750,
+        "mrp": 1950
+      },
+      {
+        "label": "Value Pack (2x 472 ml)",
+        "price": 3063,
+        "mrp": 3413
+      }
+    ],
+    "benefits": [
+      "Genuine EarthBath quality and sealed packaging",
+      "Formulated and sized specifically for Dogs & Cats",
+      "Category: Grooming & Hygiene — Shampoos & Conditioners",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "EarthBath",
+      "Category": "Grooming & Hygiene",
+      "Subcategory": "Shampoos & Conditioners",
+      "Weight / Size": "472 ml",
+      "Suitable For": "Dogs & Cats",
+      "Availability": "In Stock (13 units)"
+    },
+    "rating": 4.7,
+    "reviews": 133,
+    "sku": "PTZ-106",
+    "active": true,
+    "featured": true,
+    "bestSeller": true,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "fluffys-reversible-bed",
+    "brand": "Fluffy's",
+    "name": "Luxurious Reversible Cat & Dog Bed",
+    "weight": "Medium",
+    "category": "Beds & Furniture",
+    "subcategory": "Dog Beds & Cushions",
+    "petType": "Dogs & Cats",
+    "price": 555,
+    "mrp": 799,
+    "discountPercent": 31,
+    "inStock": true,
+    "section": "best-sellers",
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/Frame1-2022-11-07T170210.567-781594.png?v=1713783360",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/Frame1-2022-11-07T170210.567-781594.png?v=1713783360"
+    ],
+    "petTypes": [
+      "Dogs",
+      "Cats"
+    ],
+    "stockQuantity": 20,
+    "availabilityStatus": "In Stock",
+    "description": "Fluffy's Luxurious Reversible Cat & Dog Bed (Medium) is a vet-reviewed dog beds & cushions essential crafted for Dogs & Cats. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "Medium",
+        "price": 555,
+        "mrp": 799
+      },
+      {
+        "label": "Value Pack (2x Medium)",
+        "price": 971,
+        "mrp": 1398
+      }
+    ],
+    "benefits": [
+      "Genuine Fluffy's quality and sealed packaging",
+      "Formulated and sized specifically for Dogs & Cats",
+      "Category: Beds & Furniture — Dog Beds & Cushions",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Fluffy's",
+      "Category": "Beds & Furniture",
+      "Subcategory": "Dog Beds & Cushions",
+      "Weight / Size": "Medium",
+      "Suitable For": "Dogs & Cats",
+      "Availability": "In Stock (20 units)"
+    },
+    "rating": 4.8,
+    "reviews": 152,
+    "sku": "PTZ-107",
+    "active": true,
+    "featured": false,
+    "bestSeller": true,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "pedigree-dentastix-180g",
+    "brand": "Pedigree",
+    "name": "Dentastix Oral Care Dog Treats",
+    "weight": "180 g",
+    "category": "Healthcare Essentials",
+    "subcategory": "Dental Care",
+    "petType": "Dogs",
+    "price": 269,
+    "mrp": 299,
+    "discountPercent": 10,
+    "inStock": true,
+    "section": "best-sellers",
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/1_3_3_0b6a0fbe-d8d9-4288-af6b-cd51fe1b9e82.png?v=1798009114",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/1_3_3_0b6a0fbe-d8d9-4288-af6b-cd51fe1b9e82.png?v=1798009114"
+    ],
+    "petTypes": [
+      "Dogs"
+    ],
+    "stockQuantity": 27,
+    "availabilityStatus": "In Stock",
+    "description": "Pedigree Dentastix Oral Care Dog Treats (180 g) is a vet-reviewed dental care essential crafted for Dogs. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "180 g",
+        "price": 269,
+        "mrp": 299
+      },
+      {
+        "label": "Value Pack (2x 180 g)",
+        "price": 471,
+        "mrp": 523
+      }
+    ],
+    "benefits": [
+      "Genuine Pedigree quality and sealed packaging",
+      "Formulated and sized specifically for Dogs",
+      "Category: Healthcare Essentials — Dental Care",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Pedigree",
+      "Category": "Healthcare Essentials",
+      "Subcategory": "Dental Care",
+      "Weight / Size": "180 g",
+      "Suitable For": "Dogs",
+      "Availability": "In Stock (27 units)"
+    },
+    "rating": 4.9,
+    "reviews": 171,
+    "sku": "PTZ-108",
+    "active": true,
+    "featured": false,
+    "bestSeller": true,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "versele-laga-parakeets-1kg",
+    "brand": "Versele-Laga",
+    "name": "Prestige Seed Mix for Big Parakeets",
+    "weight": "1 kg",
+    "category": "Food & Treats",
+    "subcategory": "Bird Food & Seed Mixes",
+    "petType": "Birds",
+    "price": 644,
+    "mrp": 715,
+    "discountPercent": 10,
+    "inStock": true,
+    "section": "best-sellers",
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/Frame1-2021-10-28T153556.557_1.png?v=1696632357",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/Frame1-2021-10-28T153556.557_1.png?v=1696632357"
+    ],
+    "petTypes": [
+      "Birds"
+    ],
+    "stockQuantity": 34,
+    "availabilityStatus": "In Stock",
+    "description": "Versele-Laga Prestige Seed Mix for Big Parakeets (1 kg) is a vet-reviewed bird food & seed mixes essential crafted for Birds. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "1 kg",
+        "price": 644,
+        "mrp": 715
+      },
+      {
+        "label": "Value Pack (2x 1 kg)",
+        "price": 1127,
+        "mrp": 1251
+      }
+    ],
+    "benefits": [
+      "Genuine Versele-Laga quality and sealed packaging",
+      "Formulated and sized specifically for Birds",
+      "Category: Food & Treats — Bird Food & Seed Mixes",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Versele-Laga",
+      "Category": "Food & Treats",
+      "Subcategory": "Bird Food & Seed Mixes",
+      "Weight / Size": "1 kg",
+      "Suitable For": "Birds",
+      "Availability": "In Stock (34 units)"
+    },
+    "rating": 4.6,
+    "reviews": 190,
+    "sku": "PTZ-109",
+    "active": true,
+    "featured": false,
+    "bestSeller": true,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "tetramin-flakes-100ml",
+    "brand": "Tetra",
+    "name": "TetraMin Complete Tropical Fish Food",
+    "weight": "100 ml",
+    "category": "Food & Treats",
+    "subcategory": "Fish Food",
+    "petType": "Fish",
+    "price": 275,
+    "mrp": 310,
+    "discountPercent": 11,
+    "inStock": true,
+    "section": "best-sellers",
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/Artboard1-100_3.jpg?v=1757489380",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/Artboard1-100_3.jpg?v=1757489380"
+    ],
+    "petTypes": [
+      "Fish"
+    ],
+    "stockQuantity": 41,
+    "availabilityStatus": "In Stock",
+    "description": "Tetra TetraMin Complete Tropical Fish Food (100 ml) is a vet-reviewed fish food essential crafted for Fish. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "100 ml",
+        "price": 275,
+        "mrp": 310
+      },
+      {
+        "label": "Value Pack (2x 100 ml)",
+        "price": 481,
+        "mrp": 543
+      }
+    ],
+    "benefits": [
+      "Genuine Tetra quality and sealed packaging",
+      "Formulated and sized specifically for Fish",
+      "Category: Food & Treats — Fish Food",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Tetra",
+      "Category": "Food & Treats",
+      "Subcategory": "Fish Food",
+      "Weight / Size": "100 ml",
+      "Suitable For": "Fish",
+      "Availability": "In Stock (41 units)"
+    },
+    "rating": 4.7,
+    "reviews": 209,
+    "sku": "PTZ-110",
+    "active": true,
+    "featured": false,
+    "bestSeller": true,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "oxbow-timothy-hay-425g",
+    "brand": "Oxbow",
+    "name": "Western Timothy Hay for Small Pets",
+    "weight": "425 g",
+    "category": "Food & Treats",
+    "subcategory": "Rabbit & Hamster Food",
+    "petType": "Small Animals",
+    "price": 752,
+    "mrp": 850,
+    "discountPercent": 12,
+    "inStock": true,
+    "section": "best-sellers",
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/WesternTimothyHay425gfront1200x1200.png?v=1717150585",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/WesternTimothyHay425gfront1200x1200.png?v=1717150585"
+    ],
+    "petTypes": [
+      "Small Animals"
+    ],
+    "stockQuantity": 14,
+    "availabilityStatus": "In Stock",
+    "description": "Oxbow Western Timothy Hay for Small Pets (425 g) is a vet-reviewed rabbit & hamster food essential crafted for Small Animals. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "425 g",
+        "price": 752,
+        "mrp": 850
+      },
+      {
+        "label": "Value Pack (2x 425 g)",
+        "price": 1316,
+        "mrp": 1488
+      }
+    ],
+    "benefits": [
+      "Genuine Oxbow quality and sealed packaging",
+      "Formulated and sized specifically for Small Animals",
+      "Category: Food & Treats — Rabbit & Hamster Food",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Oxbow",
+      "Category": "Food & Treats",
+      "Subcategory": "Rabbit & Hamster Food",
+      "Weight / Size": "425 g",
+      "Suitable For": "Small Animals",
+      "Availability": "In Stock (14 units)"
+    },
+    "rating": 4.8,
+    "reviews": 48,
+    "sku": "PTZ-111",
+    "active": true,
+    "featured": false,
+    "bestSeller": true,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "value-nest-bird-feeder",
+    "brand": "Value Nest",
+    "name": "Hanging Cage Food Feeder for Birds",
+    "weight": "1 pc",
+    "category": "Toys & Accessories",
+    "subcategory": "Bird Swings & Toys",
+    "petType": "Birds",
+    "price": 359,
+    "mrp": 420,
+    "discountPercent": 15,
+    "inStock": true,
+    "section": "best-sellers",
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/ValueNestFeederCombo1.png?v=1773405074",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/ValueNestFeederCombo1.png?v=1773405074"
+    ],
+    "petTypes": [
+      "Birds"
+    ],
+    "stockQuantity": 21,
+    "availabilityStatus": "In Stock",
+    "description": "Value Nest Hanging Cage Food Feeder for Birds (1 pc) is a vet-reviewed bird swings & toys essential crafted for Birds. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "1 pc",
+        "price": 359,
+        "mrp": 420
+      },
+      {
+        "label": "Value Pack (2x 1 pc)",
+        "price": 628,
+        "mrp": 735
+      }
+    ],
+    "benefits": [
+      "Genuine Value Nest quality and sealed packaging",
+      "Formulated and sized specifically for Birds",
+      "Category: Toys & Accessories — Bird Swings & Toys",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Value Nest",
+      "Category": "Toys & Accessories",
+      "Subcategory": "Bird Swings & Toys",
+      "Weight / Size": "1 pc",
+      "Suitable For": "Birds",
+      "Availability": "In Stock (21 units)"
+    },
+    "rating": 4.9,
+    "reviews": 67,
+    "sku": "PTZ-112",
+    "active": true,
+    "featured": false,
+    "bestSeller": true,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "henlo-dog-food-combo",
+    "brand": "Henlo",
+    "name": "Chicken & Liver + Rice Dog Food Combo",
+    "weight": "2 x 1.2 kg",
+    "category": "Food & Treats",
+    "subcategory": "Dog Food",
+    "petType": "Dogs",
+    "price": 676,
+    "mrp": 850,
+    "discountPercent": 20,
+    "inStock": true,
+    "section": "special-offers",
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/SWAGCOMBO2165ST_3dd0e95a-c278-4708-8d2d-bd6c5a7d8d4f.jpg?v=1787837326",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/SWAGCOMBO2165ST_3dd0e95a-c278-4708-8d2d-bd6c5a7d8d4f.jpg?v=1787837326"
+    ],
+    "petTypes": [
+      "Dogs"
+    ],
+    "stockQuantity": 28,
+    "availabilityStatus": "In Stock",
+    "description": "Henlo Chicken & Liver + Rice Dog Food Combo (2 x 1.2 kg) is a vet-reviewed dog food essential crafted for Dogs. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "2 x 1.2 kg",
+        "price": 676,
+        "mrp": 850
+      },
+      {
+        "label": "Value Pack (2x 2 x 1.2 kg)",
+        "price": 1183,
+        "mrp": 1488
+      }
+    ],
+    "benefits": [
+      "Genuine Henlo quality and sealed packaging",
+      "Formulated and sized specifically for Dogs",
+      "Category: Food & Treats — Dog Food",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Henlo",
+      "Category": "Food & Treats",
+      "Subcategory": "Dog Food",
+      "Weight / Size": "2 x 1.2 kg",
+      "Suitable For": "Dogs",
+      "Availability": "In Stock (28 units)"
+    },
+    "rating": 4.6,
+    "reviews": 86,
+    "sku": "PTZ-113",
+    "active": true,
+    "featured": false,
+    "bestSeller": false,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "pedigree-adult-chicken-3kg",
+    "brand": "Pedigree",
+    "name": "Adult Chicken & Vegetables Dog Food",
+    "weight": "3 kg",
+    "category": "Food & Treats",
+    "subcategory": "Dog Food",
+    "petType": "Dogs",
+    "price": 705,
+    "mrp": 820,
+    "discountPercent": 14,
+    "inStock": true,
+    "section": "special-offers",
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/1_55_03a74b27-780d-492b-a8da-ac91d794f6c2.jpg?v=1790750667",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/1_55_03a74b27-780d-492b-a8da-ac91d794f6c2.jpg?v=1790750667"
+    ],
+    "petTypes": [
+      "Dogs"
+    ],
+    "stockQuantity": 35,
+    "availabilityStatus": "In Stock",
+    "description": "Pedigree Adult Chicken & Vegetables Dog Food (3 kg) is a vet-reviewed dog food essential crafted for Dogs. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "3 kg",
+        "price": 705,
+        "mrp": 820
+      },
+      {
+        "label": "Value Pack (2x 3 kg)",
+        "price": 1234,
+        "mrp": 1435
+      }
+    ],
+    "benefits": [
+      "Genuine Pedigree quality and sealed packaging",
+      "Formulated and sized specifically for Dogs",
+      "Category: Food & Treats — Dog Food",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Pedigree",
+      "Category": "Food & Treats",
+      "Subcategory": "Dog Food",
+      "Weight / Size": "3 kg",
+      "Suitable For": "Dogs",
+      "Availability": "In Stock (35 units)"
+    },
+    "rating": 4.7,
+    "reviews": 105,
+    "sku": "PTZ-114",
+    "active": true,
+    "featured": false,
+    "bestSeller": false,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "purepet-veg-biscuits-800g",
+    "brand": "Purepet",
+    "name": "100% Vegetarian Biscuit Dog Treats",
+    "weight": "800 g",
+    "category": "Food & Treats",
+    "subcategory": "Biscuits & Treats",
+    "petType": "Dogs",
+    "price": 244,
+    "mrp": 299,
+    "discountPercent": 18,
+    "inStock": true,
+    "section": "special-offers",
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/800gPurePet100_Veg_Front.png?v=1791203650",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/800gPurePet100_Veg_Front.png?v=1791203650"
+    ],
+    "petTypes": [
+      "Dogs"
+    ],
+    "stockQuantity": 42,
+    "availabilityStatus": "In Stock",
+    "description": "Purepet 100% Vegetarian Biscuit Dog Treats (800 g) is a vet-reviewed biscuits & treats essential crafted for Dogs. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "800 g",
+        "price": 244,
+        "mrp": 299
+      },
+      {
+        "label": "Value Pack (2x 800 g)",
+        "price": 427,
+        "mrp": 523
+      }
+    ],
+    "benefits": [
+      "Genuine Purepet quality and sealed packaging",
+      "Formulated and sized specifically for Dogs",
+      "Category: Food & Treats — Biscuits & Treats",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Purepet",
+      "Category": "Food & Treats",
+      "Subcategory": "Biscuits & Treats",
+      "Weight / Size": "800 g",
+      "Suitable For": "Dogs",
+      "Availability": "In Stock (42 units)"
+    },
+    "rating": 4.8,
+    "reviews": 124,
+    "sku": "PTZ-115",
+    "active": true,
+    "featured": false,
+    "bestSeller": false,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "meo-tuna-1200g",
+    "brand": "Me-O",
+    "name": "Tuna Adult Dry Cat Food",
+    "weight": "1.2 kg",
+    "category": "Food & Treats",
+    "subcategory": "Cat Food",
+    "petType": "Cats",
+    "price": 399,
+    "mrp": 450,
+    "discountPercent": 11,
+    "inStock": true,
+    "section": "special-offers",
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/Supertails_21_2.jpg?v=1722265845",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/Supertails_21_2.jpg?v=1722265845"
+    ],
+    "petTypes": [
+      "Cats"
+    ],
+    "stockQuantity": 15,
+    "availabilityStatus": "In Stock",
+    "description": "Me-O Tuna Adult Dry Cat Food (1.2 kg) is a vet-reviewed cat food essential crafted for Cats. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "1.2 kg",
+        "price": 399,
+        "mrp": 450
+      },
+      {
+        "label": "Value Pack (2x 1.2 kg)",
+        "price": 698,
+        "mrp": 788
+      }
+    ],
+    "benefits": [
+      "Genuine Me-O quality and sealed packaging",
+      "Formulated and sized specifically for Cats",
+      "Category: Food & Treats — Cat Food",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Me-O",
+      "Category": "Food & Treats",
+      "Subcategory": "Cat Food",
+      "Weight / Size": "1.2 kg",
+      "Suitable For": "Cats",
+      "Availability": "In Stock (15 units)"
+    },
+    "rating": 4.9,
+    "reviews": 143,
+    "sku": "PTZ-116",
+    "active": true,
+    "featured": false,
+    "bestSeller": false,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "purepet-cat-litter-combo",
+    "brand": "Purepet",
+    "name": "Lavender & Lemon Cat Litter Combo (1+1)",
+    "weight": "10 kg",
+    "category": "Grooming & Hygiene",
+    "subcategory": "Cat Litter & Trays",
+    "petType": "Cats",
+    "price": 835,
+    "mrp": 1050,
+    "discountPercent": 20,
+    "inStock": true,
+    "section": "special-offers",
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/felix_6_00f82cdb-4437-4070-9920-12f1d1879dbf.jpg?v=1787054034",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/felix_6_00f82cdb-4437-4070-9920-12f1d1879dbf.jpg?v=1787054034"
+    ],
+    "petTypes": [
+      "Cats"
+    ],
+    "stockQuantity": 22,
+    "availabilityStatus": "In Stock",
+    "description": "Purepet Lavender & Lemon Cat Litter Combo (1+1) (10 kg) is a vet-reviewed cat litter & trays essential crafted for Cats. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "10 kg",
+        "price": 835,
+        "mrp": 1050
+      },
+      {
+        "label": "Value Pack (2x 10 kg)",
+        "price": 1461,
+        "mrp": 1838
+      }
+    ],
+    "benefits": [
+      "Genuine Purepet quality and sealed packaging",
+      "Formulated and sized specifically for Cats",
+      "Category: Grooming & Hygiene — Cat Litter & Trays",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Purepet",
+      "Category": "Grooming & Hygiene",
+      "Subcategory": "Cat Litter & Trays",
+      "Weight / Size": "10 kg",
+      "Suitable For": "Cats",
+      "Availability": "In Stock (22 units)"
+    },
+    "rating": 4.6,
+    "reviews": 162,
+    "sku": "PTZ-117",
+    "active": true,
+    "featured": false,
+    "bestSeller": false,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "petvogue-nail-clipper",
+    "brand": "Pet Vogue",
+    "name": "Precision Pet Nail Clipper with Guard",
+    "weight": "1 pc",
+    "category": "Grooming & Hygiene",
+    "subcategory": "Nail Clippers",
+    "petType": "Dogs & Cats",
+    "price": 247,
+    "mrp": 349,
+    "discountPercent": 29,
+    "inStock": true,
+    "section": "special-offers",
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/Frame12014_1eda5d94-8320-4932-9422-bb4a0b452cd2.png?v=1696580801",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/Frame12014_1eda5d94-8320-4932-9422-bb4a0b452cd2.png?v=1696580801"
+    ],
+    "petTypes": [
+      "Dogs",
+      "Cats"
+    ],
+    "stockQuantity": 29,
+    "availabilityStatus": "In Stock",
+    "description": "Pet Vogue Precision Pet Nail Clipper with Guard (1 pc) is a vet-reviewed nail clippers essential crafted for Dogs & Cats. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "1 pc",
+        "price": 247,
+        "mrp": 349
+      },
+      {
+        "label": "Value Pack (2x 1 pc)",
+        "price": 432,
+        "mrp": 611
+      }
+    ],
+    "benefits": [
+      "Genuine Pet Vogue quality and sealed packaging",
+      "Formulated and sized specifically for Dogs & Cats",
+      "Category: Grooming & Hygiene — Nail Clippers",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Pet Vogue",
+      "Category": "Grooming & Hygiene",
+      "Subcategory": "Nail Clippers",
+      "Weight / Size": "1 pc",
+      "Suitable For": "Dogs & Cats",
+      "Availability": "In Stock (29 units)"
+    },
+    "rating": 4.7,
+    "reviews": 181,
+    "sku": "PTZ-118",
+    "active": true,
+    "featured": false,
+    "bestSeller": false,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "petvogue-grooming-wipes",
+    "brand": "Pet Vogue",
+    "name": "Gentle Aloe Grooming Wipes for Pets",
+    "weight": "100 wipes",
+    "category": "Grooming & Hygiene",
+    "subcategory": "Grooming Wipes",
+    "petType": "Dogs & Cats",
+    "price": 264,
+    "mrp": 320,
+    "discountPercent": 18,
+    "inStock": true,
+    "section": "special-offers",
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/51wWyw8Hr3L1_1.jpg?v=1696580257",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/51wWyw8Hr3L1_1.jpg?v=1696580257"
+    ],
+    "petTypes": [
+      "Dogs",
+      "Cats"
+    ],
+    "stockQuantity": 36,
+    "availabilityStatus": "In Stock",
+    "description": "Pet Vogue Gentle Aloe Grooming Wipes for Pets (100 wipes) is a vet-reviewed grooming wipes essential crafted for Dogs & Cats. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "100 wipes",
+        "price": 264,
+        "mrp": 320
+      },
+      {
+        "label": "Value Pack (2x 100 wipes)",
+        "price": 462,
+        "mrp": 560
+      }
+    ],
+    "benefits": [
+      "Genuine Pet Vogue quality and sealed packaging",
+      "Formulated and sized specifically for Dogs & Cats",
+      "Category: Grooming & Hygiene — Grooming Wipes",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Pet Vogue",
+      "Category": "Grooming & Hygiene",
+      "Subcategory": "Grooming Wipes",
+      "Weight / Size": "100 wipes",
+      "Suitable For": "Dogs & Cats",
+      "Availability": "In Stock (36 units)"
+    },
+    "rating": 4.8,
+    "reviews": 200,
+    "sku": "PTZ-119",
+    "active": true,
+    "featured": false,
+    "bestSeller": false,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "out-flea-tick-spray",
+    "brand": "OUT!",
+    "name": "Natural Flea & Tick Relief Spray",
+    "weight": "473 ml",
+    "category": "Healthcare Essentials",
+    "subcategory": "Flea & Tick Care",
+    "petType": "Dogs",
+    "price": 1151,
+    "mrp": 1350,
+    "discountPercent": 15,
+    "inStock": true,
+    "section": "special-offers",
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/Frame1_3_9342324a-bf40-42f8-937a-d809803eecf6_1-171440.png?v=1696563653",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/Frame1_3_9342324a-bf40-42f8-937a-d809803eecf6_1-171440.png?v=1696563653"
+    ],
+    "petTypes": [
+      "Dogs"
+    ],
+    "stockQuantity": 43,
+    "availabilityStatus": "In Stock",
+    "description": "OUT! Natural Flea & Tick Relief Spray (473 ml) is a vet-reviewed flea & tick care essential crafted for Dogs. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "473 ml",
+        "price": 1151,
+        "mrp": 1350
+      },
+      {
+        "label": "Value Pack (2x 473 ml)",
+        "price": 2014,
+        "mrp": 2363
+      }
+    ],
+    "benefits": [
+      "Genuine OUT! quality and sealed packaging",
+      "Formulated and sized specifically for Dogs",
+      "Category: Healthcare Essentials — Flea & Tick Care",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "OUT!",
+      "Category": "Healthcare Essentials",
+      "Subcategory": "Flea & Tick Care",
+      "Weight / Size": "473 ml",
+      "Suitable For": "Dogs",
+      "Availability": "In Stock (43 units)"
+    },
+    "rating": 4.9,
+    "reviews": 39,
+    "sku": "PTZ-120",
+    "active": true,
+    "featured": false,
+    "bestSeller": false,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "vitapol-rabbit-1200g",
+    "brand": "Vitapol",
+    "name": "Economic Complete Food for Rabbits",
+    "weight": "1.2 kg",
+    "category": "Food & Treats",
+    "subcategory": "Rabbit & Hamster Food",
+    "petType": "Small Animals",
+    "price": 541,
+    "mrp": 600,
+    "discountPercent": 10,
+    "inStock": true,
+    "section": "special-offers",
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/Frame1-2022-01-24T183706.463_1.png?v=1696632768",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/Frame1-2022-01-24T183706.463_1.png?v=1696632768"
+    ],
+    "petTypes": [
+      "Small Animals"
+    ],
+    "stockQuantity": 16,
+    "availabilityStatus": "In Stock",
+    "description": "Vitapol Economic Complete Food for Rabbits (1.2 kg) is a vet-reviewed rabbit & hamster food essential crafted for Small Animals. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "1.2 kg",
+        "price": 541,
+        "mrp": 600
+      },
+      {
+        "label": "Value Pack (2x 1.2 kg)",
+        "price": 947,
+        "mrp": 1050
+      }
+    ],
+    "benefits": [
+      "Genuine Vitapol quality and sealed packaging",
+      "Formulated and sized specifically for Small Animals",
+      "Category: Food & Treats — Rabbit & Hamster Food",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Vitapol",
+      "Category": "Food & Treats",
+      "Subcategory": "Rabbit & Hamster Food",
+      "Weight / Size": "1.2 kg",
+      "Suitable For": "Small Animals",
+      "Availability": "In Stock (16 units)"
+    },
+    "rating": 4.6,
+    "reviews": 58,
+    "sku": "PTZ-121",
+    "active": true,
+    "featured": false,
+    "bestSeller": false,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "splashy-fin-pebbles-1kg",
+    "brand": "Splashy Fin",
+    "name": "Polished Pebbles Aquarium Substrate",
+    "weight": "1 kg",
+    "category": "Beds & Furniture",
+    "subcategory": "Aquariums & Tanks",
+    "petType": "Fish",
+    "price": 122,
+    "mrp": 160,
+    "discountPercent": 24,
+    "inStock": true,
+    "section": "special-offers",
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/Frame1707487910_3.png?v=1769757953",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/Frame1707487910_3.png?v=1769757953"
+    ],
+    "petTypes": [
+      "Fish"
+    ],
+    "stockQuantity": 23,
+    "availabilityStatus": "In Stock",
+    "description": "Splashy Fin Polished Pebbles Aquarium Substrate (1 kg) is a vet-reviewed aquariums & tanks essential crafted for Fish. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "1 kg",
+        "price": 122,
+        "mrp": 160
+      },
+      {
+        "label": "Value Pack (2x 1 kg)",
+        "price": 214,
+        "mrp": 280
+      }
+    ],
+    "benefits": [
+      "Genuine Splashy Fin quality and sealed packaging",
+      "Formulated and sized specifically for Fish",
+      "Category: Beds & Furniture — Aquariums & Tanks",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Splashy Fin",
+      "Category": "Beds & Furniture",
+      "Subcategory": "Aquariums & Tanks",
+      "Weight / Size": "1 kg",
+      "Suitable For": "Fish",
+      "Availability": "In Stock (23 units)"
+    },
+    "rating": 4.7,
+    "reviews": 77,
+    "sku": "PTZ-122",
+    "active": true,
+    "featured": false,
+    "bestSeller": false,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "vitapol-smakers-90g",
+    "brand": "Vitapol",
+    "name": "Strawberry Smakers Budgie Treat Sticks",
+    "weight": "90 g",
+    "category": "Food & Treats",
+    "subcategory": "Bird Food & Seed Mixes",
+    "petType": "Birds",
+    "price": 246,
+    "mrp": 275,
+    "discountPercent": 11,
+    "inStock": true,
+    "section": "special-offers",
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/vitapolresizing-321.png?v=1696632894",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/vitapolresizing-321.png?v=1696632894"
+    ],
+    "petTypes": [
+      "Birds"
+    ],
+    "stockQuantity": 30,
+    "availabilityStatus": "In Stock",
+    "description": "Vitapol Strawberry Smakers Budgie Treat Sticks (90 g) is a vet-reviewed bird food & seed mixes essential crafted for Birds. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "90 g",
+        "price": 246,
+        "mrp": 275
+      },
+      {
+        "label": "Value Pack (2x 90 g)",
+        "price": 431,
+        "mrp": 481
+      }
+    ],
+    "benefits": [
+      "Genuine Vitapol quality and sealed packaging",
+      "Formulated and sized specifically for Birds",
+      "Category: Food & Treats — Bird Food & Seed Mixes",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Vitapol",
+      "Category": "Food & Treats",
+      "Subcategory": "Bird Food & Seed Mixes",
+      "Weight / Size": "90 g",
+      "Suitable For": "Birds",
+      "Availability": "In Stock (30 units)"
+    },
+    "rating": 4.8,
+    "reviews": 96,
+    "sku": "PTZ-123",
+    "active": true,
+    "featured": false,
+    "bestSeller": false,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "skatrs-smart-running-ball",
+    "brand": "SKATRS",
+    "name": "Smart Interactive Running Ball Toy",
+    "weight": "1 pc",
+    "category": "Toys & Accessories",
+    "subcategory": "Cat Teaser & Interactive Toys",
+    "petType": "Dogs",
+    "price": 300,
+    "inStock": true,
+    "section": "new-arrivals",
+    "isNew": true,
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/8_2_25ada0ba-3e4b-4f08-ae70-5cb01518bf0b.png?v=1750338604",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/8_2_25ada0ba-3e4b-4f08-ae70-5cb01518bf0b.png?v=1750338604"
+    ],
+    "petTypes": [
+      "Cats",
+      "Dogs"
+    ],
+    "stockQuantity": 44,
+    "availabilityStatus": "In Stock",
+    "description": "SKATRS Smart Interactive Running Ball Toy (1 pc) is a vet-reviewed cat teaser & interactive toys essential crafted for Cats & Dogs. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "1 pc",
+        "price": 169,
+        "mrp": null
+      },
+      {
+        "label": "Value Pack (2x 1 pc)",
+        "price": 296,
+        "mrp": null
+      }
+    ],
+    "benefits": [
+      "Genuine SKATRS quality and sealed packaging",
+      "Formulated and sized specifically for Cats & Dogs",
+      "Category: Toys & Accessories — Cat Teaser & Interactive Toys",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "SKATRS",
+      "Category": "Toys & Accessories",
+      "Subcategory": "Cat Teaser & Interactive Toys",
+      "Weight / Size": "1 pc",
+      "Suitable For": "Cats & Dogs",
+      "Availability": "In Stock (44 units)"
+    },
+    "rating": 4.6,
+    "reviews": 134,
+    "sku": "PTZ-125",
+    "active": true,
+    "featured": false,
+    "bestSeller": false,
+    "lowStockThreshold": 5,
+    "mrp": null,
+    "discountPercent": null,
+    "updatedAt": 1798449888050
+  },
+  {
+    "id": "ruffwear-front-range-harness",
+    "brand": "Ruffwear",
+    "name": "Front Range Padded Dog Harness",
+    "weight": "Medium",
+    "category": "Toys & Accessories",
+    "subcategory": "Collars, Harnesses & Leashes",
+    "petType": "Dogs",
+    "price": 4399,
+    "inStock": true,
+    "section": "new-arrivals",
+    "isNew": true,
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/81OZda8QroL1.png?v=1715671094",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/81OZda8QroL1.png?v=1715671094"
+    ],
+    "petTypes": [
+      "Dogs"
+    ],
+    "stockQuantity": 17,
+    "availabilityStatus": "In Stock",
+    "description": "Ruffwear Front Range Padded Dog Harness (Medium) is a vet-reviewed collars, harnesses & leashes essential crafted for Dogs. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "Medium",
+        "price": 4399,
+        "mrp": null
+      },
+      {
+        "label": "Value Pack (2x Medium)",
+        "price": 7698,
+        "mrp": null
+      }
+    ],
+    "benefits": [
+      "Genuine Ruffwear quality and sealed packaging",
+      "Formulated and sized specifically for Dogs",
+      "Category: Toys & Accessories — Collars, Harnesses & Leashes",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Ruffwear",
+      "Category": "Toys & Accessories",
+      "Subcategory": "Collars, Harnesses & Leashes",
+      "Weight / Size": "Medium",
+      "Suitable For": "Dogs",
+      "Availability": "In Stock (17 units)"
+    },
+    "rating": 4.7,
+    "reviews": 153,
+    "sku": "PTZ-126",
+    "active": true,
+    "featured": false,
+    "bestSeller": false,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "skatrs-designer-collar",
+    "brand": "SKATRS",
+    "name": "Adjustable Designer Pet Collar",
+    "weight": "Medium",
+    "category": "Toys & Accessories",
+    "subcategory": "Collars, Harnesses & Leashes",
+    "petType": "Dogs & Cats",
+    "price": 249,
+    "inStock": true,
+    "section": "new-arrivals",
+    "isNew": true,
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/rosepinkkurta65.png?v=1755164215",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/rosepinkkurta65.png?v=1755164215"
+    ],
+    "petTypes": [
+      "Dogs",
+      "Cats"
+    ],
+    "stockQuantity": 24,
+    "availabilityStatus": "In Stock",
+    "description": "SKATRS Adjustable Designer Pet Collar (Medium) is a vet-reviewed collars, harnesses & leashes essential crafted for Dogs & Cats. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "Medium",
+        "price": 249,
+        "mrp": null
+      },
+      {
+        "label": "Value Pack (2x Medium)",
+        "price": 436,
+        "mrp": null
+      }
+    ],
+    "benefits": [
+      "Genuine SKATRS quality and sealed packaging",
+      "Formulated and sized specifically for Dogs & Cats",
+      "Category: Toys & Accessories — Collars, Harnesses & Leashes",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "SKATRS",
+      "Category": "Toys & Accessories",
+      "Subcategory": "Collars, Harnesses & Leashes",
+      "Weight / Size": "Medium",
+      "Suitable For": "Dogs & Cats",
+      "Availability": "In Stock (24 units)"
+    },
+    "rating": 4.8,
+    "reviews": 172,
+    "sku": "PTZ-127",
+    "active": true,
+    "featured": false,
+    "bestSeller": false,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "petter-world-orthopedic-bed",
+    "brand": "Petter World",
+    "name": "Micro Fur Orthopedic Dog Sofa Bed",
+    "weight": "Large",
+    "category": "Beds & Furniture",
+    "subcategory": "Dog Beds & Cushions",
+    "petType": "Dogs",
+    "price": 6119,
+    "inStock": true,
+    "section": "new-arrivals",
+    "isNew": true,
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/FrontAngle1.png?v=1740730999",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/FrontAngle1.png?v=1740730999"
+    ],
+    "petTypes": [
+      "Dogs"
+    ],
+    "stockQuantity": 31,
+    "availabilityStatus": "In Stock",
+    "description": "Petter World Micro Fur Orthopedic Dog Sofa Bed (Large) is a vet-reviewed dog beds & cushions essential crafted for Dogs. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "Large",
+        "price": 6119,
+        "mrp": null
+      },
+      {
+        "label": "Value Pack (2x Large)",
+        "price": 10708,
+        "mrp": null
+      }
+    ],
+    "benefits": [
+      "Genuine Petter World quality and sealed packaging",
+      "Formulated and sized specifically for Dogs",
+      "Category: Beds & Furniture — Dog Beds & Cushions",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Petter World",
+      "Category": "Beds & Furniture",
+      "Subcategory": "Dog Beds & Cushions",
+      "Weight / Size": "Large",
+      "Suitable For": "Dogs",
+      "Availability": "In Stock (31 units)"
+    },
+    "rating": 4.9,
+    "reviews": 191,
+    "sku": "PTZ-128",
+    "active": true,
+    "featured": false,
+    "bestSeller": false,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "furrlovers-cat-tree-grey",
+    "brand": "Furrlovers",
+    "name": "Cat Tree Scratching Post with Condo",
+    "weight": "60 cm",
+    "category": "Beds & Furniture",
+    "subcategory": "Cat Beds & Scratching Posts",
+    "petType": "Cats",
+    "price": 3464,
+    "inStock": true,
+    "section": "new-arrivals",
+    "isNew": true,
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/Frame1707487613_753a1cb0-4254-4324-90d4-e56a328350fc.png?v=1770450025",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/Frame1707487613_753a1cb0-4254-4324-90d4-e56a328350fc.png?v=1770450025"
+    ],
+    "petTypes": [
+      "Cats"
+    ],
+    "stockQuantity": 38,
+    "availabilityStatus": "In Stock",
+    "description": "Furrlovers Cat Tree Scratching Post with Condo (60 cm) is a vet-reviewed cat beds & scratching posts essential crafted for Cats. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "60 cm",
+        "price": 3464,
+        "mrp": null
+      },
+      {
+        "label": "Value Pack (2x 60 cm)",
+        "price": 6062,
+        "mrp": null
+      }
+    ],
+    "benefits": [
+      "Genuine Furrlovers quality and sealed packaging",
+      "Formulated and sized specifically for Cats",
+      "Category: Beds & Furniture — Cat Beds & Scratching Posts",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Furrlovers",
+      "Category": "Beds & Furniture",
+      "Subcategory": "Cat Beds & Scratching Posts",
+      "Weight / Size": "60 cm",
+      "Suitable For": "Cats",
+      "Availability": "In Stock (38 units)"
+    },
+    "rating": 4.6,
+    "reviews": 210,
+    "sku": "PTZ-129",
+    "active": true,
+    "featured": false,
+    "bestSeller": false,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "simple-solution-stain-spray",
+    "brand": "Simple Solution",
+    "name": "Stain & Odor Enzymatic Cleaning Spray",
+    "weight": "750 ml",
+    "category": "Grooming & Hygiene",
+    "subcategory": "Cleaning Sprays",
+    "petType": "Dogs & Cats",
+    "price": 855,
+    "inStock": true,
+    "section": "new-arrivals",
+    "isNew": true,
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/Frame1-2022-10-31T122337.581_48dd8756-3a30-4749-9759-88806e5397f8.png?v=1696611272",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/Frame1-2022-10-31T122337.581_48dd8756-3a30-4749-9759-88806e5397f8.png?v=1696611272"
+    ],
+    "petTypes": [
+      "Dogs",
+      "Cats"
+    ],
+    "stockQuantity": 45,
+    "availabilityStatus": "In Stock",
+    "description": "Simple Solution Stain & Odor Enzymatic Cleaning Spray (750 ml) is a vet-reviewed cleaning sprays essential crafted for Dogs & Cats. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "750 ml",
+        "price": 855,
+        "mrp": null
+      },
+      {
+        "label": "Value Pack (2x 750 ml)",
+        "price": 1496,
+        "mrp": null
+      }
+    ],
+    "benefits": [
+      "Genuine Simple Solution quality and sealed packaging",
+      "Formulated and sized specifically for Dogs & Cats",
+      "Category: Grooming & Hygiene — Cleaning Sprays",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Simple Solution",
+      "Category": "Grooming & Hygiene",
+      "Subcategory": "Cleaning Sprays",
+      "Weight / Size": "750 ml",
+      "Suitable For": "Dogs & Cats",
+      "Availability": "In Stock (45 units)"
+    },
+    "rating": 4.7,
+    "reviews": 49,
+    "sku": "PTZ-130",
+    "active": true,
+    "featured": false,
+    "bestSeller": false,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "skatrs-litter-tray-blue",
+    "brand": "SKATRS",
+    "name": "Open Rim Cat Litter Tray",
+    "weight": "Standard",
+    "category": "Grooming & Hygiene",
+    "subcategory": "Cat Litter & Trays",
+    "petType": "Cats",
+    "price": 399,
+    "inStock": true,
+    "section": "new-arrivals",
+    "isNew": true,
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/SKATRSTOYS_11.png?v=1715172039",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/SKATRSTOYS_11.png?v=1715172039"
+    ],
+    "petTypes": [
+      "Cats"
+    ],
+    "stockQuantity": 18,
+    "availabilityStatus": "In Stock",
+    "description": "SKATRS Open Rim Cat Litter Tray (Standard) is a vet-reviewed cat litter & trays essential crafted for Cats. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "Standard",
+        "price": 399,
+        "mrp": null
+      },
+      {
+        "label": "Value Pack (2x Standard)",
+        "price": 698,
+        "mrp": null
+      }
+    ],
+    "benefits": [
+      "Genuine SKATRS quality and sealed packaging",
+      "Formulated and sized specifically for Cats",
+      "Category: Grooming & Hygiene — Cat Litter & Trays",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "SKATRS",
+      "Category": "Grooming & Hygiene",
+      "Subcategory": "Cat Litter & Trays",
+      "Weight / Size": "Standard",
+      "Suitable For": "Cats",
+      "Availability": "In Stock (18 units)"
+    },
+    "rating": 4.8,
+    "reviews": 68,
+    "sku": "PTZ-131",
+    "active": true,
+    "featured": false,
+    "bestSeller": false,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "jw-insight-sand-perch",
+    "brand": "JW Insight",
+    "name": "Sand Perch Swing for Birds",
+    "weight": "Medium",
+    "category": "Toys & Accessories",
+    "subcategory": "Bird Swings & Toys",
+    "petType": "Birds",
+    "price": 495,
+    "inStock": true,
+    "section": "new-arrivals",
+    "isNew": true,
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/image4216_287fd74d-d810-4812-840d-bcc540014b77.png?v=1773314850",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/image4216_287fd74d-d810-4812-840d-bcc540014b77.png?v=1773314850"
+    ],
+    "petTypes": [
+      "Birds"
+    ],
+    "stockQuantity": 25,
+    "availabilityStatus": "In Stock",
+    "description": "JW Insight Sand Perch Swing for Birds (Medium) is a vet-reviewed bird swings & toys essential crafted for Birds. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "Medium",
+        "price": 495,
+        "mrp": null
+      },
+      {
+        "label": "Value Pack (2x Medium)",
+        "price": 866,
+        "mrp": null
+      }
+    ],
+    "benefits": [
+      "Genuine JW Insight quality and sealed packaging",
+      "Formulated and sized specifically for Birds",
+      "Category: Toys & Accessories — Bird Swings & Toys",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "JW Insight",
+      "Category": "Toys & Accessories",
+      "Subcategory": "Bird Swings & Toys",
+      "Weight / Size": "Medium",
+      "Suitable For": "Birds",
+      "Availability": "In Stock (25 units)"
+    },
+    "rating": 4.9,
+    "reviews": 87,
+    "sku": "PTZ-132",
+    "active": true,
+    "featured": false,
+    "bestSeller": false,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "mpets-hamster-ball",
+    "brand": "M-Pets",
+    "name": "Hamster Exercise Run-About Ball",
+    "weight": "18 cm",
+    "category": "Toys & Accessories",
+    "subcategory": "Chew & Exercise Toys",
+    "petType": "Small Animals",
+    "price": 438,
+    "inStock": true,
+    "section": "new-arrivals",
+    "isNew": true,
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/Frame1_7637a2c4-fe44-4ecf-85f6-c4c6ebfc17ef_1.png?v=1696553661",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/Frame1_7637a2c4-fe44-4ecf-85f6-c4c6ebfc17ef_1.png?v=1696553661"
+    ],
+    "petTypes": [
+      "Small Animals"
+    ],
+    "stockQuantity": 32,
+    "availabilityStatus": "In Stock",
+    "description": "M-Pets Hamster Exercise Run-About Ball (18 cm) is a vet-reviewed chew & exercise toys essential crafted for Small Animals. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "18 cm",
+        "price": 438,
+        "mrp": null
+      },
+      {
+        "label": "Value Pack (2x 18 cm)",
+        "price": 767,
+        "mrp": null
+      }
+    ],
+    "benefits": [
+      "Genuine M-Pets quality and sealed packaging",
+      "Formulated and sized specifically for Small Animals",
+      "Category: Toys & Accessories — Chew & Exercise Toys",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "M-Pets",
+      "Category": "Toys & Accessories",
+      "Subcategory": "Chew & Exercise Toys",
+      "Weight / Size": "18 cm",
+      "Suitable For": "Small Animals",
+      "Availability": "In Stock (32 units)"
+    },
+    "rating": 4.6,
+    "reviews": 106,
+    "sku": "PTZ-133",
+    "active": true,
+    "featured": false,
+    "bestSeller": false,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "skatrs-pumpkin-house",
+    "brand": "SKATRS",
+    "name": "Cozy Pumpkin Hideout House",
+    "weight": "Medium",
+    "category": "Beds & Furniture",
+    "subcategory": "Hideouts & Houses",
+    "petType": "Cats & Small Animals",
+    "price": 1199,
+    "inStock": true,
+    "section": "new-arrivals",
+    "isNew": true,
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/Frame_6_92.png?v=1763883889",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/Frame_6_92.png?v=1763883889"
+    ],
+    "petTypes": [
+      "Cats",
+      "Small Animals"
+    ],
+    "stockQuantity": 39,
+    "availabilityStatus": "In Stock",
+    "description": "SKATRS Cozy Pumpkin Hideout House (Medium) is a vet-reviewed hideouts & houses essential crafted for Cats & Small Animals. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "Medium",
+        "price": 1199,
+        "mrp": null
+      },
+      {
+        "label": "Value Pack (2x Medium)",
+        "price": 2098,
+        "mrp": null
+      }
+    ],
+    "benefits": [
+      "Genuine SKATRS quality and sealed packaging",
+      "Formulated and sized specifically for Cats & Small Animals",
+      "Category: Beds & Furniture — Hideouts & Houses",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "SKATRS",
+      "Category": "Beds & Furniture",
+      "Subcategory": "Hideouts & Houses",
+      "Weight / Size": "Medium",
+      "Suitable For": "Cats & Small Animals",
+      "Availability": "In Stock (39 units)"
+    },
+    "rating": 4.7,
+    "reviews": 125,
+    "sku": "PTZ-134",
+    "active": true,
+    "featured": false,
+    "bestSeller": false,
+    "lowStockThreshold": 5
+  },
+  {
+    "id": "splashy-fin-elephant-rock",
+    "brand": "Splashy Fin",
+    "name": "Natural Elephant Rock Aquarium Decor",
+    "weight": "1 pc",
+    "category": "Toys & Accessories",
+    "subcategory": "Aquarium Decorations",
+    "petType": "Fish",
+    "price": 238,
+    "inStock": true,
+    "section": "new-arrivals",
+    "isNew": true,
+    "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/Frame1707487928.png?v=1769769841",
+    "images": [
+      "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/Frame1707487928.png?v=1769769841"
+    ],
+    "petTypes": [
+      "Fish"
+    ],
+    "stockQuantity": 12,
+    "availabilityStatus": "In Stock",
+    "description": "Splashy Fin Natural Elephant Rock Aquarium Decor (1 pc) is a vet-reviewed aquarium decorations essential crafted for Fish. Stored fresh and ready for fast delivery across India.",
+    "variants": [
+      {
+        "label": "1 pc",
+        "price": 238,
+        "mrp": null
+      },
+      {
+        "label": "Value Pack (2x 1 pc)",
+        "price": 417,
+        "mrp": null
+      }
+    ],
+    "benefits": [
+      "Genuine Splashy Fin quality and sealed packaging",
+      "Formulated and sized specifically for Fish",
+      "Category: Toys & Accessories — Aquarium Decorations",
+      "Quality-checked by PETZY veterinary specialists"
+    ],
+    "specifications": {
+      "Brand": "Splashy Fin",
+      "Category": "Toys & Accessories",
+      "Subcategory": "Aquarium Decorations",
+      "Weight / Size": "1 pc",
+      "Suitable For": "Fish",
+      "Availability": "In Stock (12 units)"
+    },
+    "rating": 4.8,
+    "reviews": 144,
+    "sku": "PTZ-135",
+    "active": true,
+    "featured": false,
+    "bestSeller": false,
+    "lowStockThreshold": 5
+  }
+]

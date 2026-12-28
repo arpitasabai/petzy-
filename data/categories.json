@@ -1,0 +1,87 @@
+[
+  {
+    "id": "cat-food-treats",
+    "name": "Food & Treats",
+    "slug": "food-treats",
+    "description": "Wholesome kibble, wet meals & natural training treats",
+    "image": "https://images.unsplash.com/photo-1589924691995-400dc9ecc119?auto=format&fit=crop&w=700&q=80",
+    "bannerImage": "/images/food-treats-banner.jpg",
+    "subcategories": [
+      "Dog Food",
+      "Cat Food",
+      "Bird Food & Seed Mixes",
+      "Rabbit & Hamster Food",
+      "Fish Food",
+      "Biscuits & Treats",
+      "Feeding Bowls"
+    ],
+    "active": true
+  },
+  {
+    "id": "cat-toys-accessories",
+    "name": "Toys & Accessories",
+    "slug": "toys-accessories",
+    "description": "Interactive puzzles, leashes, collars & chew toys",
+    "image": "https://images.unsplash.com/photo-1576201836106-db1758fd1c97?auto=format&fit=crop&w=700&q=80",
+    "bannerImage": "/images/food-treats-banner.jpg",
+    "subcategories": [
+      "Chew & Rope Toys",
+      "Cat Teaser & Interactive Toys",
+      "Collars, Harnesses & Leashes",
+      "Collars & Harnesses",
+      "Bird Swings & Toys",
+      "Chew & Exercise Toys",
+      "Aquarium Decorations"
+    ],
+    "active": true
+  },
+  {
+    "id": "cat-grooming-hygiene",
+    "name": "Grooming & Hygiene",
+    "slug": "grooming-hygiene",
+    "description": "Gentle botanical shampoos, brushes & coat care",
+    "image": "https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?auto=format&fit=crop&w=700&q=80",
+    "bannerImage": "/images/food-treats-banner.jpg",
+    "subcategories": [
+      "Brushes & Combs",
+      "Shampoos & Conditioners",
+      "Nail Clippers",
+      "Grooming Wipes",
+      "Cleaning Sprays",
+      "Cat Litter & Trays"
+    ],
+    "active": true
+  },
+  {
+    "id": "cat-beds-furniture",
+    "name": "Beds & Furniture",
+    "slug": "beds-furniture",
+    "description": "Orthopedic loungers, cat trees & cozy hideaways",
+    "image": "https://images.unsplash.com/photo-1541781774459-bb2af2f05b55?auto=format&fit=crop&w=700&q=80",
+    "bannerImage": "/images/food-treats-banner.jpg",
+    "subcategories": [
+      "Dog Beds & Cushions",
+      "Cat Beds & Scratching Posts",
+      "Hideouts & Houses",
+      "Bird Cages & Perches",
+      "Aquariums & Tanks"
+    ],
+    "active": true
+  },
+  {
+    "id": "cat-healthcare-essentials",
+    "name": "Healthcare Essentials",
+    "slug": "healthcare-essentials",
+    "description": "Daily vitamins, dental chews & first-aid kits",
+    "image": "https://images.unsplash.com/photo-1628009368231-7bb7cfcb0def?auto=format&fit=crop&w=700&q=80",
+    "bannerImage": "/images/food-treats-banner.jpg",
+    "subcategories": [
+      "Dental Care",
+      "Flea & Tick Care",
+      "Pet Supplements",
+      "First-Aid Essentials",
+      "Aquarium Water Treatments"
+    ],
+    "active": true
+  }
+]

@@ -9,6 +9,35 @@ import { renderAdminVeterinarians, setupAdminVeterinariansEvents } from './admin
 import { renderAdminAvailability, setupAdminAvailabilityEvents } from './admin/admin-availability.js';
 import { renderAdminAppointments, setupAdminAppointmentsEvents } from './admin/admin-appointments.js';
 import { renderAdminPayments, setupAdminPaymentsEvents } from './admin/admin-payments.js';
+import { renderAdminShopDashboard, setupAdminShopDashboardEvents } from './admin/admin-shop-dashboard.js';
+import { renderAdminShopProducts, setupAdminShopProductsEvents } from './admin/admin-shop-products.js';
+import { renderAdminShopCategories, setupAdminShopCategoriesEvents } from './admin/admin-shop-categories.js';
+import { renderAdminShopInventory, setupAdminShopInventoryEvents } from './admin/admin-shop-inventory.js';
+import { renderAdminShopOrders, setupAdminShopOrdersEvents } from './admin/admin-shop-orders.js';
+import { renderAdminShopCoupons, setupAdminShopCouponsEvents } from './admin/admin-shop-coupons.js';
+import { renderAdminShopAnalytics, setupAdminShopAnalyticsEvents } from './admin/admin-shop-analytics.js';
+import { renderAdminShopSettings, setupAdminShopSettingsEvents } from './admin/admin-shop-settings.js';
+import { renderAdminShopEnquiries, setupAdminShopEnquiriesEvents } from './admin/admin-shop-enquiries.js';
+import { fetchAdminNotifications } from '../services/admin-shop-api.js';
+
+const VALID_ADMIN_TABS = [
+  'overview',
+  'customers',
+  'services',
+  'veterinarians',
+  'availability',
+  'appointments',
+  'payments',
+  'shop-overview',
+  'shop-products',
+  'shop-categories',
+  'shop-inventory',
+  'shop-orders',
+  'shop-enquiries',
+  'shop-coupons',
+  'shop-analytics',
+  'shop-settings'
+];
 
 let activeAdminTab = 'overview';
 
@@ -33,7 +62,7 @@ export function renderAdmin() {
   const hash = window.location.hash || '';
   if (hash.includes('tab=')) {
     const t = hash.split('tab=')[1]?.split('&')[0];
-    if (['overview', 'customers', 'services', 'veterinarians', 'availability', 'appointments', 'payments'].includes(t)) {
+    if (VALID_ADMIN_TABS.includes(t)) {
       activeAdminTab = t;
     }
   } else if (hash.includes('#/admin/dashboard') || hash === '#/admin') {
@@ -52,7 +81,7 @@ export function renderAdmin() {
     activeAdminTab = 'payments';
   }
 
-  const tabs = [
+  const hospitalTabs = [
     { id: 'overview', label: 'Overview', icon: 'fa-solid fa-chart-pie' },
     { id: 'customers', label: 'Customers & Pets', icon: 'fa-solid fa-users' },
     { id: 'services', label: 'Services Catalog', icon: 'fa-solid fa-stethoscope' },
@@ -61,6 +90,23 @@ export function renderAdmin() {
     { id: 'appointments', label: 'Appointments', icon: 'fa-solid fa-calendar-check' },
     { id: 'payments', label: 'Payments & Revenue', icon: 'fa-solid fa-receipt' }
   ];
+
+  const shopTabs = [
+    { id: 'shop-overview', label: 'Shop Dashboard', icon: 'fa-solid fa-store' },
+    { id: 'shop-products', label: 'Products', icon: 'fa-solid fa-box-open' },
+    { id: 'shop-categories', label: 'Categories', icon: 'fa-solid fa-tags' },
+    { id: 'shop-inventory', label: 'Inventory', icon: 'fa-solid fa-warehouse' },
+    { id: 'shop-orders', label: 'Shop Orders', icon: 'fa-solid fa-truck-fast' },
+    { id: 'shop-enquiries', label: 'Enquiries', icon: 'fa-solid fa-envelope-open-text', badgeId: 'admin-enquiries-badge' },
+    { id: 'shop-coupons', label: 'Coupons & Offers', icon: 'fa-solid fa-ticket' },
+    { id: 'shop-analytics', label: 'Sales Reports', icon: 'fa-solid fa-chart-line' }
+  ];
+
+  const adminTabs = [
+    { id: 'shop-settings', label: 'Admin & Logs', icon: 'fa-solid fa-shield-halved' }
+  ];
+
+  const tabs = [...hospitalTabs, ...shopTabs, ...adminTabs];
 
   return `
     <div class="admin-portal-wrapper">
@@ -81,7 +127,30 @@ export function renderAdmin() {
 
         <!-- Sidebar Navigation -->
         <nav class="admin-sidebar-nav">
-          ${tabs.map(t => {
+          <div class="admin-nav-section-label">Hospital Management</div>
+          ${hospitalTabs.map(t => {
+            const isActive = t.id === activeAdminTab;
+            return `
+              <button type="button" class="admin-nav-item ${isActive ? 'active' : ''}" data-admin-tab="${t.id}">
+                <i class="${t.icon}"></i>
+                <span>${t.label}</span>
+                ${t.badgeId ? `<span id="${t.badgeId}" class="admin-status-badge badge-danger" style="display:none;margin-left:auto;">0</span>` : ''}
+              </button>
+            `;
+          }).join('')}
+          <div class="admin-nav-section-label" style="margin-top: 0.75rem;">Pet Shop E-Commerce</div>
+          ${shopTabs.map(t => {
+            const isActive = t.id === activeAdminTab;
+            return `
+              <button type="button" class="admin-nav-item ${isActive ? 'active' : ''}" data-admin-tab="${t.id}">
+                <i class="${t.icon}"></i>
+                <span>${t.label}</span>
+                ${t.badgeId ? `<span id="${t.badgeId}" class="admin-status-badge badge-danger" style="display:none;margin-left:auto;">0</span>` : ''}
+              </button>
+            `;
+          }).join('')}
+          <div class="admin-nav-section-label" style="margin-top: 0.75rem;">Admin &amp; Security</div>
+          ${adminTabs.map(t => {
             const isActive = t.id === activeAdminTab;
             return `
               <button type="button" class="admin-nav-item ${isActive ? 'active' : ''}" data-admin-tab="${t.id}">
@@ -117,7 +186,7 @@ export function renderAdmin() {
               <h1 style="font-size: 1.35rem; color: var(--color-forest-green); margin: 0; font-family: var(--font-heading); text-transform: capitalize;">
                 ${tabs.find(t => t.id === activeAdminTab)?.label || 'Dashboard Overview'}
               </h1>
-              <span style="font-size: 0.78rem; color: var(--color-charcoal-muted);">PETZY Central Hospital System • Milestone 4 Production</span>
+              <span style="font-size: 0.78rem; color: var(--color-charcoal-muted);">PETZY Hospital &amp; Pet Shop System</span>
             </div>
           </div>
 
@@ -159,6 +228,24 @@ function renderActiveAdminSubView() {
       return renderAdminAppointments();
     case 'payments':
       return renderAdminPayments();
+    case 'shop-overview':
+      return renderAdminShopDashboard();
+    case 'shop-products':
+      return renderAdminShopProducts();
+    case 'shop-categories':
+      return renderAdminShopCategories();
+    case 'shop-inventory':
+      return renderAdminShopInventory();
+    case 'shop-orders':
+      return renderAdminShopOrders();
+    case 'shop-enquiries':
+      return renderAdminShopEnquiries();
+    case 'shop-coupons':
+      return renderAdminShopCoupons();
+    case 'shop-analytics':
+      return renderAdminShopAnalytics();
+    case 'shop-settings':
+      return renderAdminShopSettings();
     default:
       return renderAdminOverview();
   }
@@ -197,7 +284,7 @@ export function setupAdminEvents() {
 
   // Tab switcher
   window.petzyAdminTab = (tabId) => {
-    if (['overview', 'customers', 'services', 'veterinarians', 'availability', 'appointments', 'payments'].includes(tabId)) {
+    if (VALID_ADMIN_TABS.includes(tabId)) {
       activeAdminTab = tabId;
       const targetHash = `#/admin?tab=${tabId}`;
       if (window.location.hash !== targetHash) {
@@ -235,11 +322,73 @@ export function setupAdminEvents() {
   });
 
   // Subview event binders
-  setupAdminOverviewEvents(refreshAdmin);
-  setupAdminCustomersEvents(refreshAdmin);
-  setupAdminServicesEvents(refreshAdmin);
-  setupAdminVeterinariansEvents(refreshAdmin);
-  setupAdminAvailabilityEvents(refreshAdmin);
-  setupAdminAppointmentsEvents(refreshAdmin);
-  setupAdminPaymentsEvents(refreshAdmin);
+  switch (activeAdminTab) {
+    case 'overview':
+      setupAdminOverviewEvents(refreshAdmin);
+      break;
+    case 'customers':
+      setupAdminCustomersEvents(refreshAdmin);
+      break;
+    case 'services':
+      setupAdminServicesEvents(refreshAdmin);
+      break;
+    case 'veterinarians':
+      setupAdminVeterinariansEvents(refreshAdmin);
+      break;
+    case 'availability':
+      setupAdminAvailabilityEvents(refreshAdmin);
+      break;
+    case 'appointments':
+      setupAdminAppointmentsEvents(refreshAdmin);
+      break;
+    case 'payments':
+      setupAdminPaymentsEvents(refreshAdmin);
+      break;
+    case 'shop-overview':
+      setupAdminShopDashboardEvents(refreshAdmin);
+      break;
+    case 'shop-products':
+      setupAdminShopProductsEvents(refreshAdmin);
+      break;
+    case 'shop-categories':
+      setupAdminShopCategoriesEvents(refreshAdmin);
+      break;
+    case 'shop-inventory':
+      setupAdminShopInventoryEvents(refreshAdmin);
+      break;
+    case 'shop-orders':
+      setupAdminShopOrdersEvents(refreshAdmin);
+      break;
+    case 'shop-enquiries':
+      setupAdminShopEnquiriesEvents(refreshAdmin);
+      break;
+    case 'shop-coupons':
+      setupAdminShopCouponsEvents(refreshAdmin);
+      break;
+    case 'shop-analytics':
+      setupAdminShopAnalyticsEvents(refreshAdmin);
+      break;
+    case 'shop-settings':
+      setupAdminShopSettingsEvents(refreshAdmin);
+      break;
+    default:
+      setupAdminOverviewEvents(refreshAdmin);
+  }
+
+  const updateEnquiryBadge = (count) => {
+    const badge = document.getElementById('admin-enquiries-badge');
+    if (!badge) return;
+    const n = Number(count || 0);
+    badge.textContent = String(n);
+    badge.style.display = n > 0 ? 'inline-flex' : 'none';
+  };
+
+  fetchAdminNotifications()
+    .then((res) => updateEnquiryBadge(res.newEnquiryCount || 0))
+    .catch(() => {});
+
+  window.addEventListener('petzy:admin-enquiries-updated', (ev) => {
+    const n = ev?.detail?.counts?.newCount;
+    if (n !== undefined) updateEnquiryBadge(n);
+  });
 }

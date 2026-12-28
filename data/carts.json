@@ -1,0 +1,107 @@
+{
+  "usr_test_a": [],
+  "usr_e2e_a": [],
+  "cust-e2e": [
+    {
+      "productId": "prod-1798439033381-7a11",
+      "brand": "PetzyTest",
+      "name": "E2E Test Chew",
+      "image": "/images/logo.png",
+      "variantLabel": "Standard",
+      "price": 449,
+      "mrp": 599,
+      "quantity": 3
+    },
+    {
+      "productId": "prod-1798439178124-f145",
+      "brand": "PetzyTest",
+      "name": "E2E Test Chew",
+      "image": "/images/logo.png",
+      "variantLabel": "Standard",
+      "price": 449,
+      "mrp": 599,
+      "quantity": 3
+    }
+  ],
+  "cust-e2e-1798439368953": [],
+  "cust-e2e-1798439387628": [
+    {
+      "productId": "prod-1798439387723-94b1",
+      "brand": "PetzyTest",
+      "name": "E2E Test Chew",
+      "image": "/images/logo.png",
+      "variantLabel": "Standard",
+      "price": 500,
+      "mrp": 599,
+      "quantity": 1
+    }
+  ],
+  "cust-e2e-1798439413832": [
+    {
+      "productId": "prod-1798439414023-6bde",
+      "brand": "PetzyTest",
+      "name": "E2E Test Chew",
+      "image": "/images/logo.png",
+      "variantLabel": "Standard",
+      "price": 500,
+      "mrp": 599,
+      "quantity": 1
+    }
+  ],
+  "cust-e2e-1798439441728": [
+    {
+      "productId": "prod-1798439441870-20be",
+      "brand": "PetzyTest",
+      "name": "E2E Test Chew",
+      "image": "/images/logo.png",
+      "variantLabel": "Standard",
+      "price": 500,
+      "mrp": 599,
+      "quantity": 1
+    }
+  ],
+  "cust-e2e-1798439491252": [
+    {
+      "productId": "prod-1798439491343-703a",
+      "brand": "PetzyTest",
+      "name": "E2E Test Chew",
+      "image": "/images/logo.png",
+      "variantLabel": "Standard",
+      "price": 500,
+      "mrp": 599,
+      "quantity": 1
+    }
+  ],
+  "usr_samantha_hayes_01": [
+    {
+      "productId": "rc-mini-adult-2kg",
+      "brand": "Royal Canin",
+      "name": "Mini Adult Dry Dog Food",
+      "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/Frame_1707487412_a54f97a5-61ae-4f0a-96e6-ac4f83426cce.png?v=1767783711",
+      "variantLabel": "2 kg",
+      "price": 1899,
+      "mrp": 2140,
+      "quantity": 1
+    },
+    {
+      "productId": "drools-focus-adult-1200g",
+      "brand": "Drools",
+      "name": "Focus Super Premium Adult Dog Food",
+      "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/1218_26b59d9d-d964-40cb-8812-5737729b7b81.jpg?v=1780646269",
+      "variantLabel": "1.2 kg",
+      "price": 727,
+      "mrp": 799,
+      "quantity": 1
+    },
+    {
+      "productId": "fluffys-reversible-bed",
+      "brand": "Fluffy's",
+      "name": "Luxurious Reversible Cat & Dog Bed",
+      "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/products/Frame1-2022-11-07T170210.567-781594.png?v=1713783360",
+      "variantLabel": "Medium",
+      "price": 555,
+      "mrp": 799,
+      "quantity": 5
+    }
+  ]
+}

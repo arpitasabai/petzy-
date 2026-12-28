@@ -1,0 +1,5 @@
+*.zip
+*.ps1
+node_modules
+.git
+.vite
