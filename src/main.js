@@ -30,5 +30,5 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  console.log('🐾 PETZY Web Application Initialized — Milestone 1');
+  // console.log('🐾 PETZY Web Application Initialized — Milestone 1');
 });
