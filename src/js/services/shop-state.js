@@ -29,7 +29,8 @@ function getAuthHeaders(extra = {}) {
 
 async function ensureSessionHeaders(extra = {}) {
   const user = getCurrentUser();
-  if (user && !getAuthSessionToken()) {
+  const token = getAuthSessionToken();
+  if (user && (!token || !token.includes('.'))) {
     await establishBackendSession(user);
   }
   return getAuthHeaders(extra);

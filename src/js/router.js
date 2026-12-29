@@ -72,6 +72,15 @@ export function navigateTo(path) {
 let currentActiveRoute = null;
 
 export function handleRoute() {
+  if (
+    typeof window !== 'undefined' &&
+    !window.location.hash &&
+    window.location.pathname &&
+    window.location.pathname !== '/'
+  ) {
+    const normalized = `${window.location.pathname}${window.location.search || ''}`;
+    window.history.replaceState(null, '', `/#${normalized}`);
+  }
   const fullRawHash = window.location.hash || '#/';
   const fullHash = fullRawHash.slice(1) || '/';
   const cleanPath = fullHash.split('?')[0].split('#')[0] || '/';

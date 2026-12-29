@@ -282,5 +282,19 @@
     "name": "",
     "role": "customer",
     "createdAt": 1798542525261
+  },
+  "eyJ1c2VySWQiOiJ1c3Jfc2FtYW50aGFfaGF5ZXNfMDEiLCJlbWFpbCI6InNhbWFudGhhQHBldHp5LmNvbSIsIm5hbWUiOiIiLCJyb2xlIjoiY3VzdG9tZXIiLCJjcmVhdGVkQXQiOjE3OTg1NDM4ODc1OTR9.uuvd6ib44n1QAJfnU4wCIoF_C3uyt7c5Efy5g4fRlWk": {
+    "userId": "usr_samantha_hayes_01",
+    "email": "samantha@petzy.com",
+    "name": "",
+    "role": "customer",
+    "createdAt": 1798543887594
+  },
+  "eyJ1c2VySWQiOiJ1c3Jfc2FtYW50aGFfaGF5ZXNfMDEiLCJlbWFpbCI6InNhbWFudGhhQHBldHp5LmNvbSIsIm5hbWUiOiIiLCJyb2xlIjoiY3VzdG9tZXIiLCJjcmVhdGVkQXQiOjE3OTg1NDM4ODc2Mjh9.acY6C8tgkxswgauC7RN_154JQ_wmFstaRz7DLSNz13Q": {
+    "userId": "usr_samantha_hayes_01",
+    "email": "samantha@petzy.com",
+    "name": "",
+    "role": "customer",
+    "createdAt": 1798543887628
   }
 }
