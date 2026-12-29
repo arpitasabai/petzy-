@@ -1,11 +1,14 @@
 /* PETZY Backend REST API & JSON Database Engine */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = path.resolve(__dirname, '..', 'data');
+const IS_VERCEL = Boolean(process.env.VERCEL);
+const BUNDLED_DATA_DIR = path.resolve(__dirname, '..', 'data');
+const DATA_DIR = IS_VERCEL ? path.join(os.tmpdir(), 'petzy-data') : BUNDLED_DATA_DIR;
 const UPLOADS_DIR = path.resolve(__dirname, '..', 'public', 'images', 'uploads');
 
 const DB_PATHS = {
@@ -25,6 +28,13 @@ const DB_PATHS = {
 function ensureJsonFile(filePath, defaultVal) {
   if (!fs.existsSync(filePath)) {
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    if (IS_VERCEL) {
+      const bundled = path.join(BUNDLED_DATA_DIR, path.basename(filePath));
+      if (fs.existsSync(bundled)) {
+        fs.copyFileSync(bundled, filePath);
+        return;
+      }
+    }
     fs.writeFileSync(filePath, JSON.stringify(defaultVal, null, 2), 'utf-8');
   }
 }
@@ -48,6 +58,16 @@ function sendJson(res, status, payload) {
 }
 
 function readJsonBody(req) {
+  if (req.body !== undefined) {
+    if (typeof req.body === 'object' && req.body !== null) return Promise.resolve(req.body);
+    if (typeof req.body === 'string') {
+      try {
+        return Promise.resolve(req.body ? JSON.parse(req.body) : {});
+      } catch (err) {
+        return Promise.reject(err);
+      }
+    }
+  }
   return new Promise((resolve, reject) => {
     let data = '';
     req.on('data', (chunk) => {
@@ -445,8 +465,7 @@ function buildAnalytics(orders, products, range = 'all', startStr = '', endStr =
   };
 }
 
-export function attachPetzyApi(middlewares) {
-  middlewares.use(async (req, res, next) => {
+export async function handlePetzyApiRequest(req, res, next) {
     const prefixes = [
       '/api/products',
       '/api/categories',
@@ -1042,6 +1061,10 @@ export function attachPetzyApi(middlewares) {
           const buffer = Buffer.from(match[2], 'base64');
           if (buffer.length > 5 * 1024 * 1024) {
             return sendJson(res, 400, { error: 'Image size must be under 5MB.' });
+          }
+          if (IS_VERCEL) {
+            logAdminActivity(admin.email, 'UPLOAD_IMAGE', filename, 'inline-data-url');
+            return sendJson(res, 201, { url: dataUrl });
           }
           fs.mkdirSync(UPLOADS_DIR, { recursive: true });
           const ext = mime.includes('png') ? 'png' : mime.includes('webp') ? 'webp' : 'jpg';
@@ -1744,5 +1767,8 @@ export function attachPetzyApi(middlewares) {
     } catch (err) {
       return sendJson(res, 500, { error: err.message || 'Internal server error' });
     }
-  });
+}
+
+export function attachPetzyApi(middlewares) {
+  middlewares.use((req, res, next) => handlePetzyApiRequest(req, res, next));
 }
