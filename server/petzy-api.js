@@ -94,9 +94,37 @@ function extractSessionToken(req) {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
+const SESSION_SECRET = process.env.PETZY_SESSION_SECRET || 'petzy-m4-hmac-secret-v1';
+
+function signSessionPayload(payloadObj) {
+  const payload = Buffer.from(JSON.stringify(payloadObj)).toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifySignedToken(token) {
+  if (!token || !token.includes('.')) return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expectedSig);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf-8'));
+    if (!parsed || !parsed.userId) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 function getAuthenticatedSessionUser(req) {
   const token = extractSessionToken(req);
   if (!token) return null;
+  const signedSession = verifySignedToken(token);
+  if (signedSession) return signedSession;
   const sessions = readDb('sessions', {});
   const session = sessions[token];
   if (!session || !session.userId) return null;
@@ -495,15 +523,16 @@ export async function handlePetzyApiRequest(req, res, next) {
           if (!body.id || !body.email) {
             return sendJson(res, 400, { error: 'Valid user credentials required' });
           }
-          const token = crypto.randomBytes(24).toString('hex');
-          const sessions = readDb('sessions', {});
-          sessions[token] = {
+          const sessionPayload = {
             userId: String(body.id),
             email: String(body.email).toLowerCase(),
             name: body.name || '',
             role: body.role || 'customer',
             createdAt: Date.now()
           };
+          const token = signSessionPayload(sessionPayload);
+          const sessions = readDb('sessions', {});
+          sessions[token] = sessionPayload;
           writeDb('sessions', sessions);
           res.setHeader(
             'Set-Cookie',
