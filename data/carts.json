@@ -91,7 +91,7 @@
       "variantLabel": "1.2 kg",
       "price": 727,
       "mrp": 799,
-      "quantity": 1
+      "quantity": 2
     },
     {
       "productId": "fluffys-reversible-bed",
@@ -102,6 +102,18 @@
       "price": 555,
       "mrp": 799,
       "quantity": 5
+    }
+  ],
+  "usr_admin_marcus_vance_01": [
+    {
+      "productId": "whiskas-ocean-fish-1200g",
+      "brand": "Whiskas",
+      "name": "Adult Ocean Fish Dry Cat Food",
+      "image": "https://cdn.shopify.com/s/files/1/0565/8021/0861/files/3_23.jpg?v=1764332464",
+      "variantLabel": "1.2 kg",
+      "price": 415,
+      "mrp": 450,
+      "quantity": 1
     }
   ]
 }
