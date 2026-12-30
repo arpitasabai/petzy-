@@ -12,13 +12,14 @@ import {
 import { renderShopSubnav, setupShopSubnavEvents } from '../pet-shop/components/shop-subnav.js';
 import { formatINR } from '../pet-shop/components/shop-cards.js';
 import { showToast } from '../components/toast.js';
+import { openRazorpayCheckout } from '../services/razorpay.js';
 
 let checkoutState = {
   selectedAddressId: null,
   deliveryOption: 'standard',
   couponCode: '',
   couponPricing: null,
-  paymentMethod: 'paypal',
+  paymentMethod: 'razorpay',
   editingAddressId: null,
   showAddressForm: false
 };
@@ -67,7 +68,7 @@ export async function setupCheckoutPageEvents() {
     deliveryOption: 'standard',
     couponCode: '',
     couponPricing: null,
-    paymentMethod: 'paypal',
+    paymentMethod: 'razorpay',
     editingAddressId: null,
     showAddressForm: false
   };
@@ -239,11 +240,11 @@ export async function setupCheckoutPageEvents() {
               <h2><span class="checkout-step-num">3</span> Payment Method</h2>
             </div>
             <div class="checkout-options-grid">
-              <label class="checkout-option-tile ${checkoutState.paymentMethod === 'paypal' ? 'selected' : ''}">
-                <input type="radio" name="payment-method" value="paypal" ${checkoutState.paymentMethod === 'paypal' ? 'checked' : ''}>
+              <label class="checkout-option-tile ${checkoutState.paymentMethod === 'razorpay' ? 'selected' : ''}">
+                <input type="radio" name="payment-method" value="razorpay" ${checkoutState.paymentMethod === 'razorpay' ? 'checked' : ''}>
                 <div>
-                  <strong><i class="fa-brands fa-paypal" style="color:#003087;margin-right:0.3rem;"></i> PayPal Express</strong>
-                  <span>Pay securely via PayPal (rakeshsingh8319@gmail.com)</span>
+                  <strong><i class="fa-solid fa-bolt" style="color:#2563EB;margin-right:0.3rem;"></i> Razorpay Secure Checkout</strong>
+                  <span>Pay via UPI, Cards, NetBanking &amp; Wallets</span>
                 </div>
               </label>
               <label class="checkout-option-tile ${checkoutState.paymentMethod === 'cod' ? 'selected' : ''}">
@@ -463,34 +464,6 @@ export async function setupCheckoutPageEvents() {
       }
     });
 
-    // Check if returning from PayPal gateway
-    const hashQuery = window.location.hash.includes('?') ? window.location.hash.split('?')[1] : '';
-    const urlParams = new URLSearchParams(hashQuery || window.location.search);
-    if (urlParams.get('paypal_cancel') === 'true') {
-      showToast('PayPal checkout was cancelled. You can review and complete your order anytime.', 'coral', 'fa-solid fa-circle-info');
-    } else if (urlParams.get('paypal_success') === 'true') {
-      const rawPending = localStorage.getItem('petzy_pending_paypal_shop_order');
-      if (rawPending) {
-        (async () => {
-          try {
-            const pending = JSON.parse(rawPending);
-            localStorage.removeItem('petzy_pending_paypal_shop_order');
-            const order = await placeOrder({
-              ...pending,
-              paymentMethod: 'paypal',
-              paymentStatus: 'paid',
-              paymentTransactionId: `PP-TXN-${Math.floor(100000000 + Math.random() * 900000000)}`
-            });
-            showToast(`PayPal payment verified! Order ${order.id} placed.`, 'sage', 'fa-solid fa-circle-check');
-            window.location.hash = `#/pet-shop/orders/${encodeURIComponent(order.id)}`;
-          } catch (err) {
-            showToast(err.message || 'Could not finalize PayPal order.', 'coral', 'fa-solid fa-triangle-exclamation');
-          }
-        })();
-        return;
-      }
-    }
-
     // Place order
     const placeBtn = document.getElementById('place-order-btn');
     placeBtn?.addEventListener('click', async () => {
@@ -499,8 +472,57 @@ export async function setupCheckoutPageEvents() {
         return;
       }
 
+      const defaultBtnHtml = placeBtn.innerHTML;
+
       if (checkoutState.paymentMethod !== 'cod') {
-        openShopPayPalDialog(summary, cartItems);
+        const selectedAddr = addresses.find((a) => a.id === checkoutState.selectedAddressId);
+        placeBtn.disabled = true;
+        placeBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Opening Razorpay...';
+
+        await openRazorpayCheckout({
+          amountInr: Number(summary.totalAmount || 0),
+          description: `PETZY Pet Shop Order (${cartItems.length} items)`,
+          receipt: `petzy_shop_${Date.now()}`,
+          notes: {
+            source: 'pet_shop',
+            paymentMethod: checkoutState.paymentMethod
+          },
+          prefill: {
+            name: selectedAddr?.fullName || '',
+            contact: selectedAddr?.phone || ''
+          },
+          onSuccess: async (_verifyData, response) => {
+            try {
+              placeBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Confirming Order...';
+              const order = await placeOrder({
+                addressId: checkoutState.selectedAddressId,
+                deliveryOption: checkoutState.deliveryOption,
+                couponCode: checkoutState.couponCode,
+                paymentMethod: checkoutState.paymentMethod,
+                paymentStatus: 'paid',
+                paymentTransactionId: response.razorpay_payment_id,
+                razorpayOrderId: response.razorpay_order_id,
+                razorpaySignature: response.razorpay_signature
+              });
+              showToast(`Razorpay payment verified! Order ${order.id} placed.`, 'sage', 'fa-solid fa-circle-check');
+              window.location.hash = `#/pet-shop/orders/${encodeURIComponent(order.id)}`;
+            } catch (err) {
+              showToast(err.message || 'Could not finalize order after payment.', 'coral', 'fa-solid fa-triangle-exclamation');
+              placeBtn.disabled = false;
+              placeBtn.innerHTML = defaultBtnHtml;
+            }
+          },
+          onDismiss: () => {
+            showToast('Razorpay checkout was cancelled. You can review and complete your order anytime.', 'coral', 'fa-solid fa-circle-info');
+            placeBtn.disabled = false;
+            placeBtn.innerHTML = defaultBtnHtml;
+          },
+          onError: (err) => {
+            showToast(err.message || 'Razorpay payment failed.', 'coral', 'fa-solid fa-triangle-exclamation');
+            placeBtn.disabled = false;
+            placeBtn.innerHTML = defaultBtnHtml;
+          }
+        });
         return;
       }
 
@@ -521,142 +543,10 @@ export async function setupCheckoutPageEvents() {
       } catch (err) {
         showToast(err.message, 'coral', 'fa-solid fa-triangle-exclamation');
         placeBtn.disabled = false;
-        placeBtn.innerHTML = '<i class="fa-solid fa-lock"></i> Place Order';
+        placeBtn.innerHTML = defaultBtnHtml;
       }
     });
   };
-
-  function openShopPayPalDialog(summary, cartItems) {
-    const existing = document.getElementById('petzy-paypal-redirect-modal');
-    if (existing) existing.remove();
-
-    const paypalAccount = 'rakeshsingh8319@gmail.com';
-    const inrTotal = Number(summary.totalAmount || 0);
-    const usdAmount = Math.max(1, Number((inrTotal / 84).toFixed(2)));
-    const baseUrl = window.location.href.split('#')[0];
-    const returnUrl = `${baseUrl}#/pet-shop/checkout?paypal_success=true`;
-    const cancelUrl = `${baseUrl}#/pet-shop/checkout?paypal_cancel=true`;
-    const orderRef = `PETZY-SHOP-${Date.now()}`;
-
-    localStorage.setItem(
-      'petzy_pending_paypal_shop_order',
-      JSON.stringify({
-        addressId: checkoutState.selectedAddressId,
-        deliveryOption: checkoutState.deliveryOption,
-        couponCode: checkoutState.couponCode
-      })
-    );
-
-    const modalEl = document.createElement('div');
-    modalEl.id = 'petzy-paypal-redirect-modal';
-    modalEl.className = 'modal-backdrop animate-fade-in';
-    modalEl.style.zIndex = '1060';
-
-    modalEl.innerHTML = `
-      <div class="modal-dialog" style="max-width: 530px; margin: 2rem auto; padding: 0; background: transparent; box-shadow: none;">
-        <div class="paypal-dialog-box animate-scale-up">
-          <div class="paypal-dialog-header">
-            <div style="display: flex; align-items: center; gap: 0.65rem;">
-              <div style="width: 38px; height: 38px; border-radius: 50%; background: #FFC439; color: #003087; display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
-                <i class="fa-brands fa-paypal"></i>
-              </div>
-              <div>
-                <h3 style="margin: 0; font-size: 1.15rem; font-family: var(--font-heading); color: #fff;">PayPal Payment Gateway</h3>
-                <span style="font-size: 0.78rem; opacity: 0.9;">Official PETZY Pet Shop Checkout</span>
-              </div>
-            </div>
-            <button type="button" id="close-paypal-redirect-btn" style="background: none; border: none; color: #fff; font-size: 1.2rem; cursor: pointer; opacity: 0.85;" aria-label="Close">
-              <i class="fa-solid fa-xmark"></i>
-            </button>
-          </div>
-
-          <div style="padding: 1.75rem 1.5rem;">
-            <div style="background: var(--color-warm-cream); border-radius: var(--radius-md); padding: 1.15rem 1.25rem; margin-bottom: 1.5rem; font-size: 0.88rem; border: 1px solid var(--color-border);">
-              <div style="display: flex; justify-content: space-between; margin-bottom: 0.45rem;">
-                <span style="color: var(--color-charcoal-muted);">Items:</span>
-                <strong style="color: var(--color-forest-green);">${cartItems.length} product(s)</strong>
-              </div>
-              <div style="display: flex; justify-content: space-between; margin-bottom: 0.45rem;">
-                <span style="color: var(--color-charcoal-muted);">Delivery:</span>
-                <span>${checkoutState.deliveryOption === 'express' ? 'Express (1–2 Days)' : 'Standard (3–5 Days)'}</span>
-              </div>
-              <div style="display: flex; justify-content: space-between; margin-bottom: 0.45rem;">
-                <span style="color: var(--color-charcoal-muted);">Order Total (INR):</span>
-                <strong>${formatINR(inrTotal)}</strong>
-              </div>
-              <div style="display: flex; justify-content: space-between; border-top: 1.5px dashed var(--color-border); padding-top: 0.65rem; margin-top: 0.65rem; font-size: 1.15rem; font-weight: 800; color: #003087;">
-                <span>PayPal Amount Due:</span>
-                <span>$${usdAmount.toFixed(2)} USD</span>
-              </div>
-            </div>
-
-            <form id="paypal-live-checkout-form" action="https://www.paypal.com/cgi-bin/webscr" method="POST" target="_blank" style="margin-bottom: 0.75rem;">
-              <input type="hidden" name="cmd" value="_xclick">
-              <input type="hidden" name="business" value="${paypalAccount}">
-              <input type="hidden" name="item_name" value="PETZY Pet Shop Order (${cartItems.length} items)">
-              <input type="hidden" name="item_number" value="${orderRef}">
-              <input type="hidden" name="amount" value="${usdAmount.toFixed(2)}">
-              <input type="hidden" name="currency_code" value="USD">
-              <input type="hidden" name="no_shipping" value="1">
-              <input type="hidden" name="return" value="${returnUrl}">
-              <input type="hidden" name="cancel_return" value="${cancelUrl}">
-
-              <button type="submit" class="paypal-checkout-btn" id="open-real-paypal-submit-btn">
-                <i class="fa-brands fa-paypal" style="font-size: 1.35rem;"></i>
-                <span>Open PayPal &amp; Pay $${usdAmount.toFixed(2)} USD</span>
-              </button>
-            </form>
-
-            <button type="button" id="confirm-paypal-shop-btn" class="shop-add-cart-btn" style="display: none; margin-top: 0.6rem; width: 100%; justify-content: center;">
-              <i class="fa-solid fa-circle-check"></i>
-              <span>I've Completed PayPal Payment — Confirm Order</span>
-            </button>
-
-            <div style="text-align: center; margin-top: 1rem; font-size: 0.78rem; color: var(--color-charcoal-muted);">
-              <i class="fa-solid fa-shield-check" style="color: #27AE60; margin-right: 0.25rem;"></i> Protected by PayPal Buyer &amp; Seller Protection
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-
-    document.body.appendChild(modalEl);
-    const closeModal = () => modalEl.remove();
-
-    document.getElementById('close-paypal-redirect-btn')?.addEventListener('click', closeModal);
-    modalEl.addEventListener('click', (e) => {
-      if (e.target === modalEl) closeModal();
-    });
-
-    document.getElementById('paypal-live-checkout-form')?.addEventListener('submit', () => {
-      const confirmBtn = document.getElementById('confirm-paypal-shop-btn');
-      if (confirmBtn) confirmBtn.style.display = 'inline-flex';
-    });
-
-    document.getElementById('confirm-paypal-shop-btn')?.addEventListener('click', async (e) => {
-      const btn = e.currentTarget;
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verifying PayPal Payment...';
-      try {
-        localStorage.removeItem('petzy_pending_paypal_shop_order');
-        const order = await placeOrder({
-          addressId: checkoutState.selectedAddressId,
-          deliveryOption: checkoutState.deliveryOption,
-          couponCode: checkoutState.couponCode,
-          paymentMethod: 'paypal',
-          paymentStatus: 'paid',
-          paymentTransactionId: `PP-TXN-${Math.floor(100000000 + Math.random() * 900000000)}`
-        });
-        closeModal();
-        showToast(`PayPal payment verified! Order ${order.id} placed.`, 'sage', 'fa-solid fa-circle-check');
-        window.location.hash = `#/pet-shop/orders/${encodeURIComponent(order.id)}`;
-      } catch (err) {
-        showToast(err.message, 'coral', 'fa-solid fa-triangle-exclamation');
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-circle-check"></i><span>I\'ve Completed PayPal Payment — Confirm Order</span>';
-      }
-    });
-  }
 
   renderCheckout();
 }

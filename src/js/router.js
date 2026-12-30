@@ -98,7 +98,7 @@ export function handleRoute() {
   // Reset booking wizard to start from beginning when leaving or entering fresh
   if (cleanPath !== '/book-appointment' && cleanPath !== '/schedule-appointment') {
     resetBookingState();
-  } else if (!fullHash.includes('?') && !fullHash.includes('paypal_success')) {
+  } else if (!fullHash.includes('?')) {
     resetBookingState();
   }
 

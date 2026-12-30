@@ -110,5 +110,19 @@
       "pincode": "110078",
       "isDefault": true
     }
+  ],
+  "usr_1798622610033_tzsy": [
+    {
+      "id": "addr_1798623154050_7f43ed",
+      "userId": "usr_1798622610033_tzsy",
+      "label": "Home",
+      "fullName": "yogesh singh",
+      "phone": "7827874169",
+      "street": "bb",
+      "city": "nnjj",
+      "state": "njjkjn",
+      "pincode": "142665",
+      "isDefault": true
+    }
   ]
 }

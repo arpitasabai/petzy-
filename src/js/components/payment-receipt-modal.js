@@ -39,9 +39,9 @@ export function openPaymentReceiptModal(paymentOrApptId) {
   modalEl.className = 'modal-backdrop animate-fade-in';
   modalEl.style.zIndex = '1050';
 
-  const isPP = (payment.paymentMethod || '').toLowerCase().includes('paypal') || !!payment.payeeEmail;
-  const methodIconHtml = isPP 
-    ? `<i class="fa-brands fa-paypal" style="color: #003087; font-size: 1.1rem; margin-right: 0.3rem;"></i>` 
+  const isRzp = (payment.paymentMethod || '').toLowerCase().includes('razorpay');
+  const methodIconHtml = isRzp 
+    ? `<i class="fa-solid fa-bolt" style="color: #2563EB; font-size: 1rem; margin-right: 0.3rem;"></i>` 
     : `<i class="fa-solid fa-credit-card" style="color: var(--color-forest-green); margin-right: 0.25rem;"></i>`;
 
   modalEl.innerHTML = `
@@ -88,7 +88,7 @@ export function openPaymentReceiptModal(paymentOrApptId) {
           </div>
           <div>
             <span style="color: var(--color-charcoal-muted); display: block; font-size: 0.75rem; text-transform: uppercase; font-weight: 700;">Payment Method</span>
-            <strong style="color: var(--color-charcoal);">${methodIconHtml} ${payment.paymentMethod || (isPP ? 'PayPal (Verified)' : 'Credit Card •••• 4242')}</strong>
+            <strong style="color: var(--color-charcoal);">${methodIconHtml} ${payment.paymentMethod || (isRzp ? 'Razorpay (Verified)' : 'Credit Card •••• 4242')}</strong>
           </div>
         </div>
 
@@ -149,9 +149,9 @@ export function openPaymentReceiptModal(paymentOrApptId) {
         <div style="display: flex; align-items: center; justify-content: space-between; background: var(--color-sage-green-soft); border-left: 4px solid #27AE60; padding: 0.85rem 1.15rem; border-radius: var(--radius-md); font-size: 0.85rem; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 0.5rem;">
           <div style="display: flex; align-items: center; gap: 0.5rem; color: #1e7e44; font-weight: 700;">
             <i class="fa-solid fa-circle-check" style="font-size: 1.1rem;"></i>
-            <span>Payment Status: <strong>${payment.status || 'PAID'}</strong> ${isPP ? '(Verified via PayPal)' : ''}</span>
+            <span>Payment Status: <strong>${payment.status || 'PAID'}</strong> ${isRzp ? '(Verified via Razorpay)' : ''}</span>
           </div>
-          <span style="font-size: 0.78rem; color: var(--color-forest-green); font-weight: 600;">${isPP ? 'Auth Code: #PP-AUTH-29481' : 'Auth Code: #AUTH-29481'}</span>
+          <span style="font-size: 0.78rem; color: var(--color-forest-green); font-weight: 600;">${isRzp ? 'Auth Code: #RZP-AUTH-29481' : 'Auth Code: #AUTH-29481'}</span>
         </div>
 
         <!-- Footer Notice -->

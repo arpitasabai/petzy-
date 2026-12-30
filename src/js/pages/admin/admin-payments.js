@@ -128,7 +128,7 @@ export function renderAdminPayments() {
               <i class="fa-solid fa-file-invoice-dollar" style="font-size: 1.75rem; color: var(--color-forest-green);"></i>
             </div>
             <h4 style="color: var(--color-forest-green); font-family: var(--font-heading); margin: 0 0 0.35rem; font-size: 1.2rem;">No Payment Records Recorded</h4>
-            <p style="color: var(--color-charcoal-muted); font-size: 0.88rem; margin: 0 auto; max-width: 440px;">Live transactions, digital invoices, and settlement ledgers will populate here automatically when appointments are paid via online checkout (Card, PayPal, Apple Pay).</p>
+            <p style="color: var(--color-charcoal-muted); font-size: 0.88rem; margin: 0 auto; max-width: 440px;">Live transactions, digital invoices, and settlement ledgers will populate here automatically when appointments are paid via online checkout (Razorpay, UPI, Card).</p>
           </div>
         ` : filtered.length === 0 ? `
           <div style="text-align: center; padding: 3.5rem 1.5rem;">
@@ -183,8 +183,8 @@ export function renderAdminPayments() {
 
                       <!-- Method -->
                       <td style="padding: 0.85rem 1rem; color: var(--color-charcoal);">
-                        ${(p.paymentMethod || '').toLowerCase().includes('paypal') 
-                          ? `<i class="fa-brands fa-paypal" style="color: #003087; font-size: 1rem; margin-right: 0.3rem;"></i>` 
+                        ${(p.paymentMethod || '').toLowerCase().includes('razorpay') 
+                          ? `<i class="fa-solid fa-bolt" style="color: #2563EB; font-size: 1rem; margin-right: 0.3rem;"></i>` 
                           : `<i class="fa-solid fa-credit-card" style="color: var(--color-forest-green); margin-right: 0.3rem;"></i>`}
                         <span>${p.paymentMethod || 'Credit Card •••• 4242'}</span>
                       </td>

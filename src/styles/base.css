@@ -7,6 +7,8 @@
 
 html {
   font-size: 16px;
+  width: 100%;
+  overflow-x: hidden;
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -17,6 +19,8 @@ body {
   background-color: var(--color-warm-cream);
   color: var(--color-charcoal);
   line-height: 1.65;
+  width: 100%;
+  max-width: 100%;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -189,5 +193,22 @@ ul, ol {
 /* App Root View */
 .app-root {
   flex: 1;
+  width: 100%;
+  max-width: 100%;
   min-height: 80vh;
+  overflow-x: clip;
+}
+
+@media (max-width: 640px) {
+  .container,
+  .container-narrow,
+  .container-compact {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .section {
+    padding-top: var(--space-2xl);
+    padding-bottom: var(--space-2xl);
+  }
 }

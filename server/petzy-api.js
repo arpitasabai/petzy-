@@ -96,6 +96,54 @@ function extractSessionToken(req) {
 
 const SESSION_SECRET = process.env.PETZY_SESSION_SECRET || 'petzy-m4-hmac-secret-v1';
 
+function readLocalEnvVar(varName) {
+  if (process.env[varName]) return process.env[varName];
+  const envFiles = [
+    path.resolve(__dirname, '..', '.env.local'),
+    path.resolve(__dirname, '..', '.env')
+  ];
+  for (const filePath of envFiles) {
+    if (!fs.existsSync(filePath)) continue;
+    try {
+      const content = fs.readFileSync(filePath, 'utf-8');
+      for (const rawLine of content.split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith('#')) continue;
+        const eqIdx = line.indexOf('=');
+        if (eqIdx === -1) continue;
+        const key = line.slice(0, eqIdx).trim();
+        if (key !== varName) continue;
+        let val = line.slice(eqIdx + 1).trim();
+        if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+          val = val.slice(1, -1);
+        }
+        if (val) return val;
+      }
+    } catch {
+      // ignore env read errors
+    }
+  }
+  return '';
+}
+
+function getRazorpayConfig() {
+  return {
+    keyId: readLocalEnvVar('RAZORPAY_KEY_ID'),
+    keySecret: readLocalEnvVar('RAZORPAY_KEY_SECRET')
+  };
+}
+
+function verifyRazorpaySignature(orderId, paymentId, signature, keySecret) {
+  if (!orderId || !paymentId || !signature || !keySecret) return false;
+  const expected = crypto
+    .createHmac('sha256', keySecret)
+    .update(`${orderId}|${paymentId}`)
+    .digest('hex');
+  const a = Buffer.from(String(signature));
+  const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 function signSessionPayload(payloadObj) {
   const payload = Buffer.from(JSON.stringify(payloadObj)).toString('base64url');
   const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
@@ -502,6 +550,7 @@ export async function handlePetzyApiRequest(req, res, next) {
       '/api/wishlist',
       '/api/addresses',
       '/api/orders',
+      '/api/payments',
       '/api/coupons',
       '/api/enquiries',
       '/api/admin'
@@ -871,6 +920,90 @@ export async function handlePetzyApiRequest(req, res, next) {
       }
 
       // ==========================================
+      // 6B. RAZORPAY PAYMENT GATEWAY API (/api/payments/razorpay*)
+      // ==========================================
+      if (pathname === '/api/payments/razorpay/create-order' && req.method === 'POST') {
+        const session = requireAuth(req, res);
+        if (!session) return;
+
+        const { keyId, keySecret } = getRazorpayConfig();
+        if (!keyId || !keySecret) {
+          return sendJson(res, 500, {
+            error: 'Razorpay credentials are not configured on the server.'
+          });
+        }
+
+        const body = await readJsonBody(req);
+        const amountInr = Number(body.amountInr || 0);
+        if (!Number.isFinite(amountInr) || amountInr <= 0) {
+          return sendJson(res, 400, { error: 'A valid positive amount is required.' });
+        }
+
+        const amountPaise = Math.max(100, Math.round(amountInr * 100));
+        const receipt = String(body.receipt || `petzy_${Date.now()}`).slice(0, 40);
+        const authToken = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
+
+        const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
+          method: 'POST',
+          headers: {
+            Authorization: `Basic ${authToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            amount: amountPaise,
+            currency: 'INR',
+            receipt,
+            notes: {
+              userId: session.userId,
+              email: session.email || '',
+              ...(body.notes && typeof body.notes === 'object' ? body.notes : {})
+            }
+          })
+        });
+
+        const rzpData = await rzpRes.json().catch(() => ({}));
+        if (!rzpRes.ok || !rzpData.id) {
+          const errMsg = rzpData?.error?.description || rzpData?.error?.reason || 'Failed to create Razorpay order.';
+          return sendJson(res, rzpRes.status >= 400 ? rzpRes.status : 502, { error: errMsg });
+        }
+
+        return sendJson(res, 200, {
+          orderId: rzpData.id,
+          amount: rzpData.amount,
+          currency: rzpData.currency || 'INR',
+          keyId
+        });
+      }
+
+      if (pathname === '/api/payments/razorpay/verify' && req.method === 'POST') {
+        const session = requireAuth(req, res);
+        if (!session) return;
+
+        const { keySecret } = getRazorpayConfig();
+        if (!keySecret) {
+          return sendJson(res, 500, { error: 'Razorpay secret is not configured on the server.' });
+        }
+
+        const body = await readJsonBody(req);
+        const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = body || {};
+        const valid = verifyRazorpaySignature(
+          razorpay_order_id,
+          razorpay_payment_id,
+          razorpay_signature,
+          keySecret
+        );
+        if (!valid) {
+          return sendJson(res, 400, { error: 'Razorpay payment signature verification failed.' });
+        }
+
+        return sendJson(res, 200, {
+          verified: true,
+          orderId: razorpay_order_id,
+          paymentId: razorpay_payment_id
+        });
+      }
+
+      // ==========================================
       // 7. CUSTOMER ORDERS API (/api/orders*)
       // ==========================================
       if (pathname === '/api/orders' || pathname.startsWith('/api/orders/')) {
@@ -906,7 +1039,7 @@ export async function handlePetzyApiRequest(req, res, next) {
           const address = userAddresses.find((a) => a.id === addressId);
           if (!address) return sendJson(res, 400, { error: 'Please select a valid delivery address.' });
 
-          if (!['cod', 'upi', 'card', 'netbanking'].includes(paymentMethod)) {
+          if (!['cod', 'razorpay', 'upi', 'card', 'netbanking'].includes(paymentMethod)) {
             return sendJson(res, 400, { error: 'Invalid payment method.' });
           }
 
@@ -915,6 +1048,21 @@ export async function handlePetzyApiRequest(req, res, next) {
             return sendJson(res, 402, {
               error: 'Online payment verification failed. Payment must be completed before confirming order.'
             });
+          }
+
+          if (isOnline && body.razorpayOrderId && body.razorpaySignature) {
+            const { keySecret } = getRazorpayConfig();
+            const sigOk = verifyRazorpaySignature(
+              body.razorpayOrderId,
+              paymentTransactionId,
+              body.razorpaySignature,
+              keySecret
+            );
+            if (!sigOk) {
+              return sendJson(res, 402, {
+                error: 'Razorpay payment signature verification failed.'
+              });
+            }
           }
 
           // Transactional inventory check & deduction

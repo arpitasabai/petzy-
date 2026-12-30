@@ -1,5 +1,16 @@
 [
   {
+    "id": "STK-1798623248189-5cdc",
+    "productId": "drools-focus-adult-1200g",
+    "productName": "Focus Super Premium Adult Dog Food",
+    "previousStock": 26,
+    "change": -1,
+    "newStock": 25,
+    "reason": "Order Placed (ORD-24818559)",
+    "actor": "yogesh.trendzup@gmail.com",
+    "timestamp": 1798623248190
+  },
+  {
     "id": "STK-1798441300848-76e5",
     "productId": "fluffys-reversible-bed",
     "productName": "Luxurious Reversible Cat & Dog Bed",
