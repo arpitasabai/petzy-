@@ -4,21 +4,35 @@ import { renderHeader } from './js/components/header.js';
 import { renderFooter } from './js/components/footer.js';
 import { initRouter } from './js/router.js';
 import { syncCartFromBackend, syncWishlistFromBackend } from './js/services/shop-state.js';
-import { hydrateAuthFromBackend } from './js/services/auth.js';
+import { hydrateAuthFromBackend, getCsrfToken } from './js/services/auth.js';
 import { hydrateClinicFromBackend } from './js/services/storage.js';
 
-document.addEventListener('DOMContentLoaded', async () => {
-  // 1. Hydrate Auth & Clinic Data from MongoDB before rendering views
-  await Promise.all([hydrateAuthFromBackend(), hydrateClinicFromBackend()]);
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((resolve) => setTimeout(resolve, ms))
+  ]);
+}
 
-  // 2. Render Global Layout Components
+document.addEventListener('DOMContentLoaded', async () => {
+  // 1. Only block initial route if a session cookie indicator (petzy_csrf) exists,
+  //    so public pages (#/, #/login, #/register) render immediately with zero blank screen.
+  const hasSessionHint = Boolean(getCsrfToken());
+  if (hasSessionHint) {
+    await withTimeout(hydrateAuthFromBackend(), 3000);
+  }
+
+  // 2. Render Global Layout & Initial Route immediately
   renderHeader();
   renderFooter();
-
-  // 3. Initialize Client Router & Sync Authenticated Cart & Wishlist
   initRouter();
-  syncCartFromBackend();
-  syncWishlistFromBackend();
+
+  // 3. Hydrate clinic data, cart, and wishlist in the background
+  hydrateClinicFromBackend();
+  if (hasSessionHint) {
+    syncCartFromBackend();
+    syncWishlistFromBackend();
+  }
 
   // 3. Setup Global Anchor Smooth Scroll Handler
   document.addEventListener('click', (e) => {

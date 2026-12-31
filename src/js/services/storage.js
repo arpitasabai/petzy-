@@ -141,7 +141,6 @@ export function getStoredServices() {
       status: s.status || 'active',
       category: s.category || s.badge || 'Clinical Care'
     }));
-    syncClinicToBackend({ services: clinicStore.services });
   }
   return clinicStore.services;
 }
@@ -225,19 +224,13 @@ export function getStoredVeterinarians() {
       ...v,
       status: v.status || 'active'
     }));
-    syncClinicToBackend({ veterinarians: clinicStore.veterinarians });
   }
-  let modified = false;
   siteData.veterinarians.forEach(defaultVet => {
     const exists = clinicStore.veterinarians.some(v => v.id === defaultVet.id || (v.slug && v.slug === defaultVet.slug));
     if (!exists) {
       clinicStore.veterinarians.push({ ...defaultVet, status: defaultVet.status || 'active' });
-      modified = true;
     }
   });
-  if (modified) {
-    syncClinicToBackend({ veterinarians: clinicStore.veterinarians });
-  }
   return clinicStore.veterinarians;
 }
 
@@ -328,7 +321,6 @@ export function getAllDoctorAvailability() {
       initial[v.id] = JSON.parse(JSON.stringify(DEFAULT_AVAILABILITY));
     });
     clinicStore.vetAvailability = initial;
-    syncClinicToBackend({ vetAvailability: initial });
   }
   return clinicStore.vetAvailability;
 }
