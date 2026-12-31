@@ -427,7 +427,7 @@ export async function placeOrder(payload) {
 
 export async function fetchOrders() {
   const headers = await ensureSessionHeaders();
-  const res = await fetch('/api/orders', { headers, credentials: 'same-origin' });
+  const res = await fetch('/api/orders/my-orders', { headers, credentials: 'same-origin' });
   if (!res.ok) throw new Error('Failed to load orders');
   const data = await res.json();
   return data.orders || [];

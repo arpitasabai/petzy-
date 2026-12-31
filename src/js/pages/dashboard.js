@@ -1285,23 +1285,35 @@ async function mountDashShopOrders() {
         ${orders
           .map((o) => {
             const items = Array.isArray(o.items) ? o.items : [];
-            const canCancel = ['Placed', 'Confirmed'].includes(o.status);
+            const canCancel = ['Placed', 'Confirmed', 'Processing'].includes(o.status);
+            const totalAmt = o.pricing?.totalAmount ?? o.totalAmount ?? o.total ?? 0;
+            const payLabel = o.paymentMethod ? String(o.paymentMethod).toUpperCase() : 'ONLINE';
             return `
               <div style="border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:1rem 1.15rem;background:#fff;">
-                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.55rem;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.65rem;">
                   <div>
                     <strong style="color:var(--color-forest-green);">${o.id}</strong>
                     <span style="font-size:0.82rem;color:var(--color-charcoal-muted);margin-left:0.5rem;">
                       ${o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' }) : ''}
                     </span>
                   </div>
-                  <div style="display:flex;gap:0.5rem;align-items:center;">
+                  <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
                     <span class="dashboard-nav-pill" style="background:var(--color-sage-green-soft);color:var(--color-forest-green);">${o.status || 'Placed'}</span>
-                    <strong style="color:var(--color-forest-green);">${formatINR(o.totalAmount ?? o.total ?? 0)}</strong>
+                    <span class="dashboard-nav-pill" style="background:#EFF6FF;color:#1E40AF;">${payLabel} • ${o.paymentStatus || 'Paid'}</span>
+                    <strong style="color:var(--color-forest-green);">${formatINR(totalAmt)}</strong>
                   </div>
                 </div>
-                <div style="font-size:0.88rem;color:var(--color-charcoal-muted);margin-bottom:0.75rem;">
-                  ${items.map((it) => `${it.quantity} × ${it.name}`).join(', ')}
+                <div style="display:flex;flex-wrap:wrap;gap:0.6rem;margin-bottom:0.75rem;">
+                  ${items
+                    .map(
+                      (it) => `
+                    <div style="display:inline-flex;align-items:center;gap:0.45rem;background:var(--color-warm-cream);padding:0.35rem 0.6rem;border-radius:var(--radius-md);font-size:0.82rem;">
+                      ${it.image ? `<img src="${it.image}" alt="${it.name}" style="width:28px;height:28px;border-radius:6px;object-fit:cover;">` : ''}
+                      <span>${it.quantity} × ${it.name}</span>
+                    </div>
+                  `
+                    )
+                    .join('')}
                 </div>
                 <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
                   <a href="#/pet-shop/orders/${encodeURIComponent(o.id)}" class="btn btn-teal" style="font-size:0.8rem;padding:0.42rem 0.85rem;">Track &amp; Details</a>

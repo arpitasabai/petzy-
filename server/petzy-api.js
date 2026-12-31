@@ -35,6 +35,7 @@ const DB_PATHS = {
 
 const mongoMemoryCache = {};
 let mongoHydrated = false;
+let lastHydratedAt = 0;
 let mongoHydratePromise = null;
 const pendingMongoWrites = new Set();
 
@@ -47,7 +48,7 @@ class MongoUnavailableError extends Error {
 }
 
 async function ensureMongoHydrated() {
-  if (mongoHydrated) return;
+  if (mongoHydrated && Date.now() - lastHydratedAt < 500) return;
   if (!mongoHydratePromise) {
     mongoHydratePromise = (async () => {
       try {
@@ -70,6 +71,7 @@ async function ensureMongoHydrated() {
             }
           }
           mongoHydrated = true;
+          lastHydratedAt = Date.now();
         }
       } catch (err) {
         console.error('[PETZY MongoDB] Hydration error:', err.message);
@@ -1256,6 +1258,7 @@ export async function handlePetzyApiRequest(req, res, next) {
 
           carts[userId] = userCart;
           writeDb('carts', carts);
+          await flushMongoWrites();
           return sendJson(res, 200, { items: userCart, totalCount: calcCount(userCart) });
         }
 
@@ -1273,6 +1276,7 @@ export async function handlePetzyApiRequest(req, res, next) {
           }
           carts[userId] = updated;
           writeDb('carts', carts);
+          await flushMongoWrites();
           return sendJson(res, 200, { items: updated, totalCount: calcCount(updated) });
         }
 
@@ -1283,6 +1287,7 @@ export async function handlePetzyApiRequest(req, res, next) {
           );
           carts[userId] = updated;
           writeDb('carts', carts);
+          await flushMongoWrites();
           return sendJson(res, 200, { items: updated, totalCount: calcCount(updated) });
         }
 
@@ -1315,6 +1320,7 @@ export async function handlePetzyApiRequest(req, res, next) {
             userIds.push(body.productId);
             wishlists[userId] = userIds;
             writeDb('wishlists', wishlists);
+            await flushMongoWrites();
           }
           return sendJson(res, 200, { ids: userIds, totalCount: userIds.length, added: true });
         }
@@ -1349,6 +1355,7 @@ export async function handlePetzyApiRequest(req, res, next) {
           const nextIds = userIds.filter((id) => id !== body.productId);
           wishlists[userId] = nextIds;
           writeDb('wishlists', wishlists);
+          await flushMongoWrites();
 
           const cartCount = userCart.reduce((s, it) => s + (Number(it.quantity) || 0), 0);
           return sendJson(res, 200, { ids: nextIds, wishlistCount: nextIds.length, cartItems: userCart, cartCount });
@@ -1359,6 +1366,7 @@ export async function handlePetzyApiRequest(req, res, next) {
           const nextIds = userIds.filter((id) => id !== productId);
           wishlists[userId] = nextIds;
           writeDb('wishlists', wishlists);
+          await flushMongoWrites();
           return sendJson(res, 200, { ids: nextIds, totalCount: nextIds.length, removed: true });
         }
       }
@@ -1404,6 +1412,7 @@ export async function handlePetzyApiRequest(req, res, next) {
           updated.push(newAddr);
           addressesDb[userId] = updated;
           writeDb('addresses', addressesDb);
+          await flushMongoWrites();
           return sendJson(res, 201, { address: newAddr, addresses: updated });
         }
 
@@ -1417,6 +1426,7 @@ export async function handlePetzyApiRequest(req, res, next) {
           updated[idx] = { ...updated[idx], ...body, id: addrId, userId };
           addressesDb[userId] = updated;
           writeDb('addresses', addressesDb);
+          await flushMongoWrites();
           return sendJson(res, 200, { address: updated[idx], addresses: updated });
         }
 
@@ -1427,6 +1437,7 @@ export async function handlePetzyApiRequest(req, res, next) {
           if (filtered.length > 0 && !filtered.some((a) => a.isDefault)) filtered[0].isDefault = true;
           addressesDb[userId] = filtered;
           writeDb('addresses', addressesDb);
+          await flushMongoWrites();
           return sendJson(res, 200, { addresses: filtered });
         }
       }
@@ -1542,11 +1553,15 @@ export async function handlePetzyApiRequest(req, res, next) {
         const userId = session.userId;
         const ordersDb = readDb('orders', []);
 
-        if (req.method === 'GET' && pathname === '/api/orders') {
+        if (req.method === 'GET' && (pathname === '/api/orders' || pathname === '/api/orders/my-orders')) {
           const userOrders = ordersDb
             .filter((o) => o.userId === userId)
-            .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-          return sendJson(res, 200, { orders: userOrders });
+            .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+            .map((o) => ({
+              ...o,
+              totalAmount: o.pricing?.totalAmount ?? o.totalAmount ?? 0
+            }));
+          return sendJson(res, 200, { orders: userOrders, total: userOrders.length });
         }
 
         if (req.method === 'POST' && pathname === '/api/orders') {
@@ -1673,7 +1688,8 @@ export async function handlePetzyApiRequest(req, res, next) {
           carts[userId] = [];
           writeDb('carts', carts);
 
-          return sendJson(res, 201, { order });
+          await flushMongoWrites();
+          return sendJson(res, 201, { order: { ...order, totalAmount: order.pricing?.totalAmount ?? 0 } });
         }
 
         if (req.method === 'POST' && pathname.endsWith('/cancel')) {
@@ -1720,6 +1736,7 @@ export async function handlePetzyApiRequest(req, res, next) {
             note: 'Cancelled by customer'
           });
           writeDb('orders', ordersDb);
+          await flushMongoWrites();
           return sendJson(res, 200, { order: ordersDb[idx] });
         }
 
@@ -1749,6 +1766,7 @@ export async function handlePetzyApiRequest(req, res, next) {
           }
           carts[userId] = userCart;
           writeDb('carts', carts);
+          await flushMongoWrites();
           const totalCount = userCart.reduce((s, it) => s + (Number(it.quantity) || 0), 0);
           return sendJson(res, 200, { items: userCart, totalCount });
         }
@@ -2144,6 +2162,7 @@ export async function handlePetzyApiRequest(req, res, next) {
           orders[idx].updatedAt = Date.now();
           writeDb('orders', orders);
           logAdminActivity(admin.email, 'UPDATE_ORDER', orderId, `Status: ${nextStatus}`);
+          await flushMongoWrites();
           return sendJson(res, 200, { order: orders[idx] });
         }
 
