@@ -1,5 +1,5 @@
 /* PETZY Unified E-Commerce State & Backend API Service (Cart, Wishlist, Addresses, Checkout, Orders) */
-import { getCurrentUser, getAuthSessionToken, establishBackendSession } from './auth.js';
+import { getCurrentUser, getCsrfToken, ensureCsrfToken } from './auth.js';
 import { showToast } from '../components/toast.js';
 
 const CART_CACHE_KEY_PREFIX = 'petzy_shop_cart_cache_';
@@ -20,20 +20,19 @@ function getWishlistCacheKey() {
 }
 
 function getAuthHeaders(extra = {}) {
-  const token = getAuthSessionToken();
+  const csrf = getCsrfToken();
   return {
     ...extra,
-    ...(token ? { Authorization: `Bearer ${token}` } : {})
+    ...(csrf ? { 'X-CSRF-Token': csrf } : {})
   };
 }
 
 async function ensureSessionHeaders(extra = {}) {
-  const user = getCurrentUser();
-  const token = getAuthSessionToken();
-  if (user && (!token || !token.includes('.'))) {
-    await establishBackendSession(user);
-  }
-  return getAuthHeaders(extra);
+  const csrf = await ensureCsrfToken();
+  return {
+    ...extra,
+    ...(csrf ? { 'X-CSRF-Token': csrf } : {})
+  };
 }
 
 function emitShopStateChange() {
@@ -216,9 +215,7 @@ export async function completePendingCartAction() {
 
   clearPendingCartAction();
 
-  if (!getAuthSessionToken()) {
-    await establishBackendSession(user);
-  }
+  await ensureCsrfToken();
 
   if (pending.productId) {
     await addToCart(

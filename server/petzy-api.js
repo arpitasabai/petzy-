@@ -1,9 +1,10 @@
-/* PETZY Backend REST API & JSON Database Engine */
+/* PETZY Backend REST API & MongoDB / JSON Database Engine */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { loadAllStoreDocs, saveStoreDoc } from './mongo.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const IS_VERCEL = Boolean(process.env.VERCEL);
@@ -22,8 +23,48 @@ const DB_PATHS = {
   coupons: path.join(DATA_DIR, 'coupons.json'),
   stockMovements: path.join(DATA_DIR, 'stock-movements.json'),
   activityLogs: path.join(DATA_DIR, 'activity-logs.json'),
-  enquiries: path.join(DATA_DIR, 'enquiries.json')
+  enquiries: path.join(DATA_DIR, 'enquiries.json'),
+  users: path.join(DATA_DIR, 'users.json'),
+  pets: path.join(DATA_DIR, 'pets.json'),
+  appointments: path.join(DATA_DIR, 'appointments.json'),
+  services: path.join(DATA_DIR, 'services.json'),
+  veterinarians: path.join(DATA_DIR, 'veterinarians.json'),
+  vetAvailability: path.join(DATA_DIR, 'vet-availability.json'),
+  payments: path.join(DATA_DIR, 'payments.json')
 };
+
+const mongoMemoryCache = {};
+let mongoHydrated = false;
+let mongoHydratePromise = null;
+const pendingMongoWrites = new Set();
+
+async function ensureMongoHydrated() {
+  if (mongoHydrated) return;
+  if (!mongoHydratePromise) {
+    mongoHydratePromise = (async () => {
+      try {
+        const docs = await loadAllStoreDocs();
+        if (docs) {
+          for (const [k, v] of Object.entries(docs)) {
+            if (v !== undefined) mongoMemoryCache[k] = v;
+          }
+          mongoHydrated = true;
+        }
+      } catch (err) {
+        console.error('[PETZY MongoDB] Hydration error:', err.message);
+      } finally {
+        mongoHydratePromise = null;
+      }
+    })();
+  }
+  await mongoHydratePromise;
+}
+
+async function flushMongoWrites() {
+  if (pendingMongoWrites.size === 0) return;
+  const tasks = Array.from(pendingMongoWrites);
+  await Promise.allSettled(tasks);
+}
 
 function ensureJsonFile(filePath, defaultVal) {
   if (!fs.existsSync(filePath)) {
@@ -40,15 +81,38 @@ function ensureJsonFile(filePath, defaultVal) {
 }
 
 function readDb(key, defaultVal = []) {
+  if (mongoMemoryCache[key] !== undefined) {
+    return mongoMemoryCache[key];
+  }
   const filePath = DB_PATHS[key];
-  ensureJsonFile(filePath, defaultVal);
-  return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+  if (filePath) {
+    ensureJsonFile(filePath, defaultVal);
+    try {
+      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+      mongoMemoryCache[key] = parsed;
+      return parsed;
+    } catch {
+      return defaultVal;
+    }
+  }
+  return defaultVal;
 }
 
 function writeDb(key, data) {
+  mongoMemoryCache[key] = data;
   const filePath = DB_PATHS[key];
-  ensureJsonFile(filePath, data);
-  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf-8');
+  if (filePath && !IS_VERCEL) {
+    try {
+      ensureJsonFile(filePath, data);
+      fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf-8');
+    } catch {
+      // ignore local fs write errors when MongoDB is primary
+    }
+  }
+  const p = saveStoreDoc(key, data)
+    .catch((err) => console.error(`[PETZY MongoDB] Save error (${key}):`, err.message))
+    .finally(() => pendingMongoWrites.delete(p));
+  pendingMongoWrites.add(p);
 }
 
 function sendJson(res, status, payload) {
@@ -84,17 +148,72 @@ function readJsonBody(req) {
   });
 }
 
+function parseCookies(req) {
+  const cookieHeader = req.headers.cookie || '';
+  const cookies = {};
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const k = part.slice(0, idx).trim();
+    const v = part.slice(idx + 1).trim();
+    if (k) {
+      try {
+        cookies[k] = decodeURIComponent(v);
+      } catch {
+        cookies[k] = v;
+      }
+    }
+  }
+  return cookies;
+}
+
 function extractSessionToken(req) {
+  const cookies = parseCookies(req);
+  if (cookies.petzy_session) {
+    return cookies.petzy_session;
+  }
   const authHeader = req.headers.authorization || '';
   if (authHeader.startsWith('Bearer ')) {
     return authHeader.slice(7).trim();
   }
-  const cookieHeader = req.headers.cookie || '';
-  const match = cookieHeader.match(/(?:^|;\s*)petzy_session=([^;]+)/);
-  return match ? decodeURIComponent(match[1]) : null;
+  return null;
 }
 
-const SESSION_SECRET = process.env.PETZY_SESSION_SECRET || 'petzy-m4-hmac-secret-v1';
+function isSecureRequest(req) {
+  if (IS_VERCEL || process.env.NODE_ENV === 'production') return true;
+  const proto = String(req?.headers?.['x-forwarded-proto'] || '').toLowerCase();
+  return proto === 'https';
+}
+
+function setAuthCookies(req, res, token, maxAgeSeconds = 60 * 60 * 24) {
+  const secureFlag = isSecureRequest(req) ? '; Secure' : '';
+  const csrfToken = crypto.randomBytes(24).toString('hex');
+  res.setHeader('Set-Cookie', [
+    `petzy_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secureFlag}`,
+    `petzy_csrf=${encodeURIComponent(csrfToken)}; Path=/; SameSite=Lax; Max-Age=${maxAgeSeconds}${secureFlag}`
+  ]);
+  return csrfToken;
+}
+
+function setCsrfOnlyCookie(req, res) {
+  const cookies = parseCookies(req);
+  if (cookies.petzy_csrf) return cookies.petzy_csrf;
+  const secureFlag = isSecureRequest(req) ? '; Secure' : '';
+  const csrfToken = crypto.randomBytes(24).toString('hex');
+  res.setHeader(
+    'Set-Cookie',
+    `petzy_csrf=${encodeURIComponent(csrfToken)}; Path=/; SameSite=Lax; Max-Age=${60 * 60 * 24}${secureFlag}`
+  );
+  return csrfToken;
+}
+
+function clearAuthCookies(req, res) {
+  const secureFlag = isSecureRequest(req) ? '; Secure' : '';
+  res.setHeader('Set-Cookie', [
+    `petzy_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${secureFlag}`,
+    `petzy_csrf=; Path=/; Max-Age=0; SameSite=Lax${secureFlag}`
+  ]);
+}
 
 function readLocalEnvVar(varName) {
   if (process.env[varName]) return process.env[varName];
@@ -126,6 +245,91 @@ function readLocalEnvVar(varName) {
   return '';
 }
 
+const SESSION_SECRET =
+  readLocalEnvVar('PETZY_SESSION_SECRET') ||
+  readLocalEnvVar('JWT_SECRET') ||
+  'petzy-m4-hmac-secret-v1';
+
+function hashPassword(plainPassword) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(String(plainPassword), salt, 64).toString('hex');
+  return `scrypt$${salt}$${derived}`;
+}
+
+function verifyPassword(plainPassword, storedPassword) {
+  if (!storedPassword || typeof plainPassword !== 'string') return false;
+  if (String(storedPassword).startsWith('scrypt$')) {
+    const parts = String(storedPassword).split('$');
+    if (parts.length !== 3) return false;
+    const [, salt, hashHex] = parts;
+    const derived = crypto.scryptSync(plainPassword, salt, 64);
+    const expected = Buffer.from(hashHex, 'hex');
+    return derived.length === expected.length && crypto.timingSafeEqual(derived, expected);
+  }
+  // Legacy plaintext fallback for seamless migration
+  const a = Buffer.from(plainPassword);
+  const b = Buffer.from(String(storedPassword));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+const authRateLimitMap = new Map();
+function checkRateLimit(key, maxAttempts = 10, windowMs = 15 * 60 * 1000) {
+  const now = Date.now();
+  const entry = authRateLimitMap.get(key);
+  if (!entry || now > entry.resetAt) {
+    authRateLimitMap.set(key, { count: 1, resetAt: now + windowMs });
+    return { allowed: true };
+  }
+  if (entry.count >= maxAttempts) {
+    return { allowed: false, retryAfterSec: Math.ceil((entry.resetAt - now) / 1000) };
+  }
+  entry.count += 1;
+  return { allowed: true };
+}
+
+function clearRateLimit(key) {
+  authRateLimitMap.delete(key);
+}
+
+function isTrustedOrigin(req, origin) {
+  if (!origin) return true;
+  try {
+    const parsed = new URL(origin);
+    const host = String(req.headers.host || '').toLowerCase();
+    if (host && parsed.host.toLowerCase() === host) return true;
+    const allowed = new Set([
+      'http://localhost:5173',
+      'http://localhost:5174',
+      'http://127.0.0.1:5173',
+      'http://127.0.0.1:5174',
+      'https://petzy-kohl.vercel.app'
+    ]);
+    const extra = readLocalEnvVar('ALLOWED_ORIGINS');
+    if (extra) {
+      for (const item of extra.split(',')) {
+        const trimmed = item.trim();
+        if (trimmed) allowed.add(trimmed);
+      }
+    }
+    return allowed.has(parsed.origin);
+  } catch {
+    return false;
+  }
+}
+
+function verifyCsrfIfCookieAuth(req) {
+  const method = String(req.method || 'GET').toUpperCase();
+  if (['GET', 'HEAD', 'OPTIONS'].includes(method)) return true;
+  const cookies = parseCookies(req);
+  if (!cookies.petzy_session) return true;
+  const headerToken = String(req.headers['x-csrf-token'] || '');
+  const cookieToken = String(cookies.petzy_csrf || '');
+  if (!headerToken || !cookieToken) return false;
+  const a = Buffer.from(headerToken);
+  const b = Buffer.from(cookieToken);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 function getRazorpayConfig() {
   return {
     keyId: readLocalEnvVar('RAZORPAY_KEY_ID'),
@@ -144,8 +348,14 @@ function verifyRazorpaySignature(orderId, paymentId, signature, keySecret) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-function signSessionPayload(payloadObj) {
-  const payload = Buffer.from(JSON.stringify(payloadObj)).toString('base64url');
+function signSessionPayload(payloadObj, ttlMs = 1000 * 60 * 60 * 24) {
+  const now = Date.now();
+  const fullPayload = {
+    ...payloadObj,
+    iat: payloadObj.iat || now,
+    exp: payloadObj.exp || now + ttlMs
+  };
+  const payload = Buffer.from(JSON.stringify(fullPayload)).toString('base64url');
   const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
   return `${payload}.${sig}`;
 }
@@ -162,6 +372,7 @@ function verifySignedToken(token) {
   try {
     const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf-8'));
     if (!parsed || !parsed.userId) return null;
+    if (parsed.exp && Date.now() > Number(parsed.exp)) return null;
     return parsed;
   } catch {
     return null;
@@ -551,6 +762,7 @@ export async function handlePetzyApiRequest(req, res, next) {
       '/api/addresses',
       '/api/orders',
       '/api/payments',
+      '/api/clinic',
       '/api/coupons',
       '/api/enquiries',
       '/api/admin'
@@ -561,46 +773,372 @@ export async function handlePetzyApiRequest(req, res, next) {
 
     const origin = req.headers.origin;
     if (origin) {
+      if (!isTrustedOrigin(req, origin)) {
+        return sendJson(res, 403, { error: 'Forbidden: Untrusted origin.' });
+      }
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Credentials', 'true');
       res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-CSRF-Token');
     }
     if (req.method === 'OPTIONS') {
       res.statusCode = 204;
       return res.end();
     }
 
+    if (!verifyCsrfIfCookieAuth(req)) {
+      return sendJson(res, 403, { error: 'CSRF validation failed. Please refresh and try again.' });
+    }
+
     try {
+      await ensureMongoHydrated();
       const urlObj = new URL(req.url, 'http://localhost');
       const pathname = urlObj.pathname.replace(/\/+$/, '');
+
+      const SEEDED_USERS = [
+        {
+          id: 'usr_samantha_hayes_01',
+          name: 'Samantha Hayes',
+          email: 'samantha@petzy.com',
+          phone: '+1 (555) 234-5678',
+          password: 'password123',
+          role: 'customer',
+          avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80',
+          address: '742 Evergreen Paws Way, Apt 3B, San Francisco, CA',
+          emergencyContact: '+1 (555) 987-6543 (Mark Hayes)',
+          joinedDate: 'March 2025',
+          membershipTier: 'PETZY CarePlus Member',
+          status: 'active'
+        },
+        {
+          id: 'usr_admin_marcus_vance_01',
+          name: 'Dr. Marcus Vance (Admin)',
+          email: 'admin@petzy.com',
+          phone: '+1 (800) 555-PAWS',
+          password: 'admin123',
+          role: 'admin',
+          avatar: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&w=400&q=80',
+          address: 'PETZY Headquarters, Medical Board Division, San Francisco, CA',
+          emergencyContact: '+1 (800) 911-PAWS (Hospital Concierge)',
+          joinedDate: 'January 2024',
+          membershipTier: 'Hospital Chief Administrator',
+          status: 'active'
+        }
+      ];
+
+      function getUsersStore() {
+        const users = readDb('users', []);
+        let changed = false;
+        const list = Array.isArray(users) ? [...users] : [];
+        for (const seed of SEEDED_USERS) {
+          if (!list.some((u) => String(u.email || '').toLowerCase() === seed.email)) {
+            list.push(seed);
+            changed = true;
+          }
+        }
+        if (changed) writeDb('users', list);
+        return list;
+      }
+
+      // ==========================================
+      // 1. AUTHENTICATION & USER ACCOUNTS API (MongoDB + HttpOnly Cookie + CSRF)
+      // ==========================================
+      if (pathname === '/api/auth/csrf' && req.method === 'GET') {
+        const csrfToken = setCsrfOnlyCookie(req, res);
+        return sendJson(res, 200, { csrfToken });
+      }
+
+      if (pathname === '/api/auth/logout' && req.method === 'POST') {
+        const token = extractSessionToken(req);
+        if (token) {
+          const sessions = readDb('sessions', {});
+          if (sessions[token]) {
+            delete sessions[token];
+            writeDb('sessions', sessions);
+            await flushMongoWrites();
+          }
+        }
+        clearAuthCookies(req, res);
+        return sendJson(res, 200, { signedOut: true });
+      }
+
+      if (pathname === '/api/auth/register' && req.method === 'POST') {
+        const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
+        const rl = checkRateLimit(`reg:${clientIp}`, 10, 15 * 60 * 1000);
+        if (!rl.allowed) {
+          return sendJson(res, 429, { error: `Too many registration attempts. Please try again in ${rl.retryAfterSec}s.` });
+        }
+
+        const body = await readJsonBody(req);
+        const name = String(body.name || '').trim();
+        const email = String(body.email || '').trim().toLowerCase();
+        const phone = String(body.phone || '').trim();
+        const password = String(body.password || '');
+
+        if (!name || !email || !password) {
+          return sendJson(res, 400, { error: 'Name, email, and password are required.' });
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          return sendJson(res, 400, { error: 'Please provide a valid email address.' });
+        }
+        if (password.length < 8) {
+          return sendJson(res, 400, { error: 'Password must be at least 8 characters long.' });
+        }
+
+        const users = getUsersStore();
+        if (users.some((u) => String(u.email || '').toLowerCase() === email)) {
+          return sendJson(res, 409, { error: 'An account with this email already exists.' });
+        }
+
+        const newUser = {
+          id: `usr_${Date.now()}`,
+          name,
+          email,
+          phone: phone || 'Not provided',
+          password: hashPassword(password),
+          role: 'customer',
+          avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+          address: '',
+          emergencyContact: '',
+          joinedDate: new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+          membershipTier: 'PETZY Standard Member',
+          status: 'active'
+        };
+        users.push(newUser);
+        writeDb('users', users);
+
+        const maxAgeSeconds = 60 * 60 * 24;
+        const sessionPayload = {
+          userId: newUser.id,
+          email: newUser.email,
+          role: 'customer'
+        };
+        const token = signSessionPayload(sessionPayload, maxAgeSeconds * 1000);
+        setAuthCookies(req, res, token, maxAgeSeconds);
+        await flushMongoWrites();
+
+        const { password: _pw, ...safeUser } = newUser;
+        return sendJson(res, 201, { user: safeUser });
+      }
+
+      if (pathname === '/api/auth/login' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const email = String(body.email || '').trim().toLowerCase();
+        const password = String(body.password || '');
+        const rememberMe = body.rememberMe !== false;
+
+        if (!email || !password) {
+          return sendJson(res, 400, { error: 'Email and password are required.' });
+        }
+
+        const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
+        const rlKey = `login:${clientIp}:${email}`;
+        const rl = checkRateLimit(rlKey, 10, 15 * 60 * 1000);
+        if (!rl.allowed) {
+          return sendJson(res, 429, { error: `Too many login attempts. Please try again in ${rl.retryAfterSec}s.` });
+        }
+
+        const users = getUsersStore();
+        const userIdx = users.findIndex((u) => String(u.email || '').toLowerCase() === email);
+        const user = userIdx >= 0 ? users[userIdx] : null;
+        if (!user) {
+          return sendJson(res, 404, { error: 'No account found with this email address. Please check or register.' });
+        }
+        if (!verifyPassword(password, user.password)) {
+          return sendJson(res, 401, { error: 'Incorrect password. Please try again.' });
+        }
+        if (user.status === 'suspended' || user.status === 'disabled') {
+          return sendJson(res, 403, { error: 'This account has been suspended by Hospital Administration.' });
+        }
+
+        clearRateLimit(rlKey);
+
+        // Transparently upgrade legacy plaintext password to salted scrypt hash
+        if (!String(user.password).startsWith('scrypt$')) {
+          users[userIdx].password = hashPassword(password);
+          writeDb('users', users);
+        }
+
+        const role = user.role === 'admin' || email === 'admin@petzy.com' ? 'admin' : 'customer';
+        const maxAgeSeconds = rememberMe ? 60 * 60 * 24 * 7 : 60 * 60 * 24;
+        const token = signSessionPayload(
+          {
+            userId: user.id,
+            email: user.email.toLowerCase(),
+            role
+          },
+          maxAgeSeconds * 1000
+        );
+        setAuthCookies(req, res, token, maxAgeSeconds);
+        await flushMongoWrites();
+
+        const { password: _pw, ...safeUser } = user;
+        return sendJson(res, 200, { user: safeUser });
+      }
+
+      if (pathname === '/api/auth/me' && req.method === 'GET') {
+        const session = requireAuth(req, res);
+        if (!session) return;
+        const users = getUsersStore();
+        const user = users.find((u) => u.id === session.userId || String(u.email || '').toLowerCase() === String(session.email || '').toLowerCase());
+        if (!user) return sendJson(res, 404, { error: 'User not found' });
+        setCsrfOnlyCookie(req, res);
+        const { password: _pw, ...safeUser } = user;
+        return sendJson(res, 200, { user: safeUser });
+      }
+
+      if (pathname === '/api/auth/profile' && req.method === 'PUT') {
+        const session = requireAuth(req, res);
+        if (!session) return;
+        const body = await readJsonBody(req);
+        const users = getUsersStore();
+        const idx = users.findIndex((u) => u.id === session.userId);
+        if (idx === -1) return sendJson(res, 404, { error: 'User not found' });
+        const allowed = ['name', 'phone', 'address', 'emergencyContact', 'avatar'];
+        for (const key of allowed) {
+          if (body[key] !== undefined) users[idx][key] = body[key];
+        }
+        writeDb('users', users);
+        await flushMongoWrites();
+        const { password: _pw, ...safeUser } = users[idx];
+        return sendJson(res, 200, { user: safeUser });
+      }
+
+      if (pathname === '/api/admin/customers') {
+        const admin = requireAdmin(req, res);
+        if (!admin) return;
+        if (req.method === 'GET') {
+          const users = getUsersStore()
+            .filter((u) => u.role !== 'admin' && String(u.email || '').toLowerCase() !== 'admin@petzy.com')
+            .map(({ password: _pw, ...u }) => u);
+          return sendJson(res, 200, { customers: users });
+        }
+      }
+
+      if (pathname.startsWith('/api/admin/customers/') && (req.method === 'PATCH' || req.method === 'DELETE')) {
+        const admin = requireAdmin(req, res);
+        if (!admin) return;
+        const custId = decodeURIComponent(pathname.replace('/api/admin/customers/', ''));
+        const users = getUsersStore();
+        const idx = users.findIndex((u) => u.id === custId);
+        if (idx === -1) return sendJson(res, 404, { error: 'Customer not found.' });
+        if (req.method === 'DELETE') {
+          users.splice(idx, 1);
+          writeDb('users', users);
+          await flushMongoWrites();
+          return sendJson(res, 200, { deleted: true, id: custId });
+        }
+        const body = await readJsonBody(req);
+        if (body.status) users[idx].status = body.status;
+        writeDb('users', users);
+        await flushMongoWrites();
+        const { password: _pw, ...safeUser } = users[idx];
+        return sendJson(res, 200, { customer: safeUser });
+      }
+
+      // ==========================================
+      // 1B. CLINIC & PORTAL DATA API (/api/clinic/* -> MongoDB)
+      // ==========================================
+      if (pathname === '/api/clinic/bootstrap' && req.method === 'GET') {
+        const session = getAuthenticatedSessionUser(req);
+        const services = readDb('services', null);
+        const veterinarians = readDb('veterinarians', null);
+        const vetAvailability = readDb('vetAvailability', null);
+        const petsDb = readDb('pets', {});
+        const apptsDb = readDb('appointments', {});
+        const paymentsDb = readDb('payments', []);
+
+        let userPets = {};
+        let userAppts = {};
+        let userPayments = [];
+        if (session) {
+          if (session.role === 'admin') {
+            userPets = petsDb || {};
+            userAppts = apptsDb || {};
+            userPayments = Array.isArray(paymentsDb) ? paymentsDb : [];
+          } else {
+            userPets = { [session.userId]: Array.isArray(petsDb?.[session.userId]) ? petsDb[session.userId] : [] };
+            userAppts = { [session.userId]: Array.isArray(apptsDb?.[session.userId]) ? apptsDb[session.userId] : [] };
+            userPayments = (Array.isArray(paymentsDb) ? paymentsDb : []).filter((p) => p.userId === session.userId);
+          }
+        }
+
+        return sendJson(res, 200, {
+          services,
+          veterinarians,
+          vetAvailability,
+          petsByUser: userPets,
+          appointmentsByUser: userAppts,
+          payments: userPayments
+        });
+      }
+
+      if (pathname === '/api/clinic/sync' && req.method === 'PUT') {
+        const body = await readJsonBody(req);
+        const session = getAuthenticatedSessionUser(req);
+
+        if ((body.pets !== undefined || body.appointments !== undefined || body.payments !== undefined) && !session) {
+          return sendJson(res, 401, { error: 'Authentication required to modify personal clinic records.' });
+        }
+
+        if (body.pets !== undefined && session) {
+          const petsDb = readDb('pets', {});
+          const targetUid = session.role === 'admin' && body.userId ? String(body.userId) : session.userId;
+          petsDb[targetUid] = Array.isArray(body.pets) ? body.pets : [];
+          writeDb('pets', petsDb);
+        }
+        if (body.appointments !== undefined && session) {
+          const apptsDb = readDb('appointments', {});
+          const targetUid = session.role === 'admin' && body.userId ? String(body.userId) : session.userId;
+          apptsDb[targetUid] = Array.isArray(body.appointments) ? body.appointments : [];
+          writeDb('appointments', apptsDb);
+        }
+        if (body.payments !== undefined && session) {
+          const paymentsDb = readDb('payments', []);
+          const existing = Array.isArray(paymentsDb) ? paymentsDb : [];
+          if (session.role === 'admin') {
+            writeDb('payments', Array.isArray(body.payments) ? body.payments : existing);
+          } else {
+            const others = existing.filter((p) => p.userId !== session.userId);
+            const mine = Array.isArray(body.payments) ? body.payments : [];
+            writeDb('payments', [...others, ...mine]);
+          }
+        }
+        if (body.services !== undefined) {
+          const current = readDb('services', null);
+          if (current !== null && (!session || session.role !== 'admin')) {
+            return sendJson(res, 403, { error: 'Administrator privileges required to modify services.' });
+          }
+          writeDb('services', body.services);
+        }
+        if (body.veterinarians !== undefined) {
+          const current = readDb('veterinarians', null);
+          if (current !== null && (!session || session.role !== 'admin')) {
+            return sendJson(res, 403, { error: 'Administrator privileges required to modify veterinarians.' });
+          }
+          writeDb('veterinarians', body.veterinarians);
+        }
+        if (body.vetAvailability !== undefined) {
+          const current = readDb('vetAvailability', null);
+          if (current !== null && (!session || session.role !== 'admin')) {
+            return sendJson(res, 403, { error: 'Administrator privileges required to modify availability.' });
+          }
+          writeDb('vetAvailability', body.vetAvailability);
+        }
+
+        await flushMongoWrites();
+        return sendJson(res, 200, { ok: true });
+      }
 
       // ==========================================
       // 1. AUTHENTICATION SESSION API
       // ==========================================
       if (pathname === '/api/auth/session') {
         if (req.method === 'POST') {
-          const body = await readJsonBody(req);
-          if (!body.id || !body.email) {
-            return sendJson(res, 400, { error: 'Valid user credentials required' });
-          }
-          const sessionPayload = {
-            userId: String(body.id),
-            email: String(body.email).toLowerCase(),
-            name: body.name || '',
-            role: body.role || 'customer',
-            createdAt: Date.now()
-          };
-          const token = signSessionPayload(sessionPayload);
-          const sessions = readDb('sessions', {});
-          sessions[token] = sessionPayload;
-          writeDb('sessions', sessions);
-          res.setHeader(
-            'Set-Cookie',
-            `petzy_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax`
-          );
-          return sendJson(res, 200, { token, userId: sessions[token].userId, role: sessions[token].role });
+          const existing = requireAuth(req, res);
+          if (!existing) return;
+          return sendJson(res, 200, { authenticated: true, userId: existing.userId, role: existing.role });
         }
 
         if (req.method === 'DELETE') {
@@ -610,13 +1148,14 @@ export async function handlePetzyApiRequest(req, res, next) {
             delete sessions[token];
             writeDb('sessions', sessions);
           }
-          res.setHeader('Set-Cookie', 'petzy_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax');
+          clearAuthCookies(req, res);
           return sendJson(res, 200, { signedOut: true });
         }
 
         if (req.method === 'GET') {
           const session = requireAuth(req, res);
           if (!session) return;
+          setCsrfOnlyCookie(req, res);
           return sendJson(res, 200, { authenticated: true, userId: session.userId, role: session.role });
         }
       }

@@ -1,0 +1,44 @@
+[
+  {
+    "id": "usr_samantha_hayes_01",
+    "name": "Samantha Hayes",
+    "email": "samantha@petzy.com",
+    "phone": "+1 (555) 234-5678",
+    "password": "scrypt$abf0f9b00eb1b038195aff318036a917$ecd4afba81f0a1c2fdabff051f4df459a096cd97a3891652ebe65763241edf9769b246a69f89a6b31c7c69a6c94ca09a71c32237ca99ce10b503cfdb0b230c3c",
+    "role": "customer",
+    "avatar": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80",
+    "address": "742 Evergreen Paws Way, Apt 3B, San Francisco, CA",
+    "emergencyContact": "+1 (555) 987-6543 (Mark Hayes)",
+    "joinedDate": "March 2025",
+    "membershipTier": "PETZY CarePlus Member",
+    "status": "active"
+  },
+  {
+    "id": "usr_admin_marcus_vance_01",
+    "name": "Dr. Marcus Vance (Admin)",
+    "email": "admin@petzy.com",
+    "phone": "+1 (800) 555-PAWS",
+    "password": "admin123",
+    "role": "admin",
+    "avatar": "https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&w=400&q=80",
+    "address": "PETZY Headquarters, Medical Board Division, San Francisco, CA",
+    "emergencyContact": "+1 (800) 911-PAWS (Hospital Concierge)",
+    "joinedDate": "January 2024",
+    "membershipTier": "Hospital Chief Administrator",
+    "status": "active"
+  },
+  {
+    "id": "usr_1798690944916",
+    "name": "yogesh singh",
+    "email": "yogesh.trendzup@gmail.com",
+    "phone": "+91 7827874169",
+    "password": "qwertyui",
+    "role": "customer",
+    "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
+    "address": "",
+    "emergencyContact": "",
+    "joinedDate": "December 2026",
+    "membershipTier": "PETZY Standard Member",
+    "status": "active"
+  }
+]

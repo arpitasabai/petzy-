@@ -1,5 +1,5 @@
 /* PETZY Dedicated Hospital Administrator Login Portal (Separated from Customer UI) */
-import { loginUser, getCurrentUser, isAdmin } from '../../services/auth.js';
+import { loginUserRemote, getCurrentUser, isAdmin } from '../../services/auth.js';
 import { showToast } from '../../components/toast.js';
 import { renderBackButton } from '../../components/back-button.js';
 
@@ -103,7 +103,7 @@ export function setupAdminLoginEvents() {
   });
 
   // Form Submit
-  form?.addEventListener('submit', (e) => {
+  form?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = emailInput?.value.trim();
     const password = pwdInput?.value;
@@ -115,7 +115,7 @@ export function setupAdminLoginEvents() {
     }
 
     try {
-      const user = loginUser(email, password, rememberMe);
+      const user = await loginUserRemote(email, password, rememberMe);
       if (user.role !== 'admin' && user.email.toLowerCase() !== 'admin@petzy.com') {
         showToast('Access Restricted: This portal is reserved for PETZY administrative personnel.', 'coral', 'fa-solid fa-shield-halved');
         return;

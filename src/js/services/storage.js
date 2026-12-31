@@ -1,13 +1,66 @@
-/* PETZY Account-Isolated Local Storage & Dynamic Entity Management Service (Milestone 4) */
+/* PETZY Account-Isolated MongoDB-Backed Store & Dynamic Entity Management Service */
 import { siteData } from '../data.js';
 
-const PETS_KEY_PREFIX = 'petzy_user_pets_';
-const APPOINTMENTS_KEY_PREFIX = 'petzy_user_appts_';
-const USERS_KEY = 'petzy_registered_users';
-const SERVICES_KEY = 'petzy_services';
-const VETS_KEY = 'petzy_veterinarians';
-const VET_AVAILABILITY_KEY = 'petzy_vet_availability';
-const PAYMENTS_KEY = 'petzy_payments';
+const clinicStore = {
+  services: null,
+  veterinarians: null,
+  vetAvailability: null,
+  payments: [],
+  petsByUser: {},
+  appointmentsByUser: {},
+  hydrated: false
+};
+
+function getCsrfCookieSafe() {
+  try {
+    if (typeof document === 'undefined') return '';
+    const match = document.cookie.match(/(?:^|;\s*)petzy_csrf=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : '';
+  } catch {
+    return '';
+  }
+}
+
+export async function hydrateClinicFromBackend() {
+  if (typeof fetch !== 'function') return clinicStore;
+  try {
+    const res = await fetch('/api/clinic/bootstrap', {
+      credentials: 'same-origin'
+    });
+    if (!res.ok) return clinicStore;
+    const data = await res.json();
+    if (Array.isArray(data.services)) clinicStore.services = data.services;
+    if (Array.isArray(data.veterinarians)) clinicStore.veterinarians = data.veterinarians;
+    if (data.vetAvailability && typeof data.vetAvailability === 'object') {
+      clinicStore.vetAvailability = data.vetAvailability;
+    }
+    if (Array.isArray(data.payments)) clinicStore.payments = data.payments;
+    if (data.petsByUser && typeof data.petsByUser === 'object') {
+      clinicStore.petsByUser = { ...clinicStore.petsByUser, ...data.petsByUser };
+    }
+    if (data.appointmentsByUser && typeof data.appointmentsByUser === 'object') {
+      clinicStore.appointmentsByUser = { ...clinicStore.appointmentsByUser, ...data.appointmentsByUser };
+    }
+    clinicStore.hydrated = true;
+  } catch {
+    // fallback to in-memory defaults
+  }
+  return clinicStore;
+}
+
+function syncClinicToBackend(payload) {
+  if (typeof fetch !== 'function') return;
+  const csrf = getCsrfCookieSafe();
+  fetch('/api/clinic/sync', {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(csrf ? { 'X-CSRF-Token': csrf } : {})
+    },
+    credentials: 'same-origin',
+    body: JSON.stringify(payload)
+  }).catch(() => {});
+}
 
 // High-quality curated pet images for presets and demo pets
 export const PET_IMAGE_PRESETS = {
@@ -82,23 +135,15 @@ export function generateTransactionId() {
 // ----------------------------------------------------
 
 export function getStoredServices() {
-  const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(SERVICES_KEY) : null;
-  if (!raw) {
-    const initial = JSON.parse(JSON.stringify(siteData.services)).map(s => ({
+  if (!clinicStore.services) {
+    clinicStore.services = JSON.parse(JSON.stringify(siteData.services)).map(s => ({
       ...s,
       status: s.status || 'active',
       category: s.category || s.badge || 'Clinical Care'
     }));
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(SERVICES_KEY, JSON.stringify(initial));
-    }
-    return initial;
+    syncClinicToBackend({ services: clinicStore.services });
   }
-  try {
-    return JSON.parse(raw);
-  } catch (e) {
-    return siteData.services;
-  }
+  return clinicStore.services;
 }
 
 export function getActiveServices() {
@@ -147,18 +192,16 @@ export function saveService(serviceData) {
     services.push(newService);
   }
 
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(SERVICES_KEY, JSON.stringify(services));
-  }
+  clinicStore.services = services;
+  syncClinicToBackend({ services });
   return newService;
 }
 
 export function deleteService(serviceId) {
   const services = getStoredServices();
   const filtered = services.filter(s => s.id !== serviceId);
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(SERVICES_KEY, JSON.stringify(filtered));
-  }
+  clinicStore.services = filtered;
+  syncClinicToBackend({ services: filtered });
   return true;
 }
 
@@ -167,9 +210,8 @@ export function toggleServiceStatus(serviceId) {
   const srv = services.find(s => s.id === serviceId);
   if (!srv) return null;
   srv.status = srv.status === 'disabled' ? 'active' : 'disabled';
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(SERVICES_KEY, JSON.stringify(services));
-  }
+  clinicStore.services = services;
+  syncClinicToBackend({ services });
   return srv;
 }
 
@@ -178,34 +220,25 @@ export function toggleServiceStatus(serviceId) {
 // ----------------------------------------------------
 
 export function getStoredVeterinarians() {
-  const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(VETS_KEY) : null;
-  if (!raw) {
-    const initial = JSON.parse(JSON.stringify(siteData.veterinarians)).map(v => ({
+  if (!clinicStore.veterinarians) {
+    clinicStore.veterinarians = JSON.parse(JSON.stringify(siteData.veterinarians)).map(v => ({
       ...v,
       status: v.status || 'active'
     }));
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(VETS_KEY, JSON.stringify(initial));
-    }
-    return initial;
+    syncClinicToBackend({ veterinarians: clinicStore.veterinarians });
   }
-  try {
-    const parsed = JSON.parse(raw);
-    let modified = false;
-    siteData.veterinarians.forEach(defaultVet => {
-      const exists = parsed.some(v => v.id === defaultVet.id || (v.slug && v.slug === defaultVet.slug));
-      if (!exists) {
-        parsed.push({ ...defaultVet, status: defaultVet.status || 'active' });
-        modified = true;
-      }
-    });
-    if (modified && typeof localStorage !== 'undefined') {
-      localStorage.setItem(VETS_KEY, JSON.stringify(parsed));
+  let modified = false;
+  siteData.veterinarians.forEach(defaultVet => {
+    const exists = clinicStore.veterinarians.some(v => v.id === defaultVet.id || (v.slug && v.slug === defaultVet.slug));
+    if (!exists) {
+      clinicStore.veterinarians.push({ ...defaultVet, status: defaultVet.status || 'active' });
+      modified = true;
     }
-    return parsed;
-  } catch (e) {
-    return siteData.veterinarians;
+  });
+  if (modified) {
+    syncClinicToBackend({ veterinarians: clinicStore.veterinarians });
   }
+  return clinicStore.veterinarians;
 }
 
 export function getActiveVeterinarians() {
@@ -250,18 +283,16 @@ export function saveVeterinarian(vetData) {
     vets.push(newVet);
   }
 
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(VETS_KEY, JSON.stringify(vets));
-  }
+  clinicStore.veterinarians = vets;
+  syncClinicToBackend({ veterinarians: vets });
   return newVet;
 }
 
 export function deleteVeterinarian(vetId) {
   const vets = getStoredVeterinarians();
   const filtered = vets.filter(v => v.id !== vetId);
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(VETS_KEY, JSON.stringify(filtered));
-  }
+  clinicStore.veterinarians = filtered;
+  syncClinicToBackend({ veterinarians: filtered });
   return true;
 }
 
@@ -270,9 +301,8 @@ export function toggleDoctorStatus(vetId) {
   const vet = vets.find(v => v.id === vetId);
   if (!vet) return null;
   vet.status = vet.status === 'disabled' ? 'active' : 'disabled';
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(VETS_KEY, JSON.stringify(vets));
-  }
+  clinicStore.veterinarians = vets;
+  syncClinicToBackend({ veterinarians: vets });
   return vet;
 }
 
@@ -291,23 +321,16 @@ const DEFAULT_AVAILABILITY = {
 };
 
 export function getAllDoctorAvailability() {
-  const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(VET_AVAILABILITY_KEY) : null;
-  if (!raw) {
+  if (!clinicStore.vetAvailability) {
     const initial = {};
     const vets = getStoredVeterinarians();
     vets.forEach(v => {
       initial[v.id] = JSON.parse(JSON.stringify(DEFAULT_AVAILABILITY));
     });
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(VET_AVAILABILITY_KEY, JSON.stringify(initial));
-    }
-    return initial;
+    clinicStore.vetAvailability = initial;
+    syncClinicToBackend({ vetAvailability: initial });
   }
-  try {
-    return JSON.parse(raw);
-  } catch (e) {
-    return {};
-  }
+  return clinicStore.vetAvailability;
 }
 
 export function getDoctorAvailability(doctorId) {
@@ -329,9 +352,8 @@ export function saveDoctorAvailability(doctorId, config) {
     ...DEFAULT_AVAILABILITY,
     ...config
   };
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(VET_AVAILABILITY_KEY, JSON.stringify(all));
-  }
+  clinicStore.vetAvailability = all;
+  syncClinicToBackend({ vetAvailability: all });
   return all[doctorId];
 }
 
@@ -346,9 +368,8 @@ export function blockDoctorDate(doctorId, dateStr, reason = 'Leave / Clinic Duty
   if (!all[doctorId].blockedDates.some(b => b.date === dateStr)) {
     all[doctorId].blockedDates.push({ date: dateStr, reason });
   }
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(VET_AVAILABILITY_KEY, JSON.stringify(all));
-  }
+  clinicStore.vetAvailability = all;
+  syncClinicToBackend({ vetAvailability: all });
   return all[doctorId];
 }
 
@@ -356,9 +377,8 @@ export function unblockDoctorDate(doctorId, dateStr) {
   const all = getAllDoctorAvailability();
   if (all[doctorId] && all[doctorId].blockedDates) {
     all[doctorId].blockedDates = all[doctorId].blockedDates.filter(b => b.date !== dateStr);
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(VET_AVAILABILITY_KEY, JSON.stringify(all));
-    }
+    clinicStore.vetAvailability = all;
+    syncClinicToBackend({ vetAvailability: all });
   }
   return all[doctorId] || null;
 }
@@ -368,26 +388,7 @@ export function unblockDoctorDate(doctorId, dateStr) {
 // ----------------------------------------------------
 
 export function getPaymentRecords() {
-  const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(PAYMENTS_KEY) : null;
-  if (!raw) {
-    return [];
-  }
-  try {
-    const list = JSON.parse(raw);
-    if (!Array.isArray(list)) return [];
-    
-    // Filter out legacy hardcoded fake demo transactions
-    const fakeIds = ['PAY-PETZY-948201', 'PAY-PETZY-832104', 'PAY-PETZY-719302', 'PAY-PETZY-605821'];
-    const fakeTxns = ['TXN_884920194', 'TXN_773910283', 'TXN_662809172', 'TXN_551798061'];
-    const cleaned = list.filter(p => !fakeIds.includes(p.id) && !fakeTxns.includes(p.transactionId));
-    
-    if (cleaned.length !== list.length && typeof localStorage !== 'undefined') {
-      localStorage.setItem(PAYMENTS_KEY, JSON.stringify(cleaned));
-    }
-    return cleaned;
-  } catch (e) {
-    return [];
-  }
+  return Array.isArray(clinicStore.payments) ? clinicStore.payments : [];
 }
 
 export function getPaymentById(paymentId) {
@@ -429,9 +430,8 @@ export function createPaymentRecord(paymentData) {
   };
 
   records.unshift(newPayment);
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(PAYMENTS_KEY, JSON.stringify(records));
-  }
+  clinicStore.payments = records;
+  syncClinicToBackend({ payments: records });
   return newPayment;
 }
 
@@ -444,9 +444,8 @@ export function refundPaymentRecord(paymentId, reason = 'Customer request / Canc
   payment.refundedAt = new Date().toISOString();
   payment.refundReason = reason;
 
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(PAYMENTS_KEY, JSON.stringify(records));
-  }
+  clinicStore.payments = records;
+  syncClinicToBackend({ payments: records });
 
   // Also update corresponding appointment status if found
   if (payment.appointmentId && payment.userId) {
@@ -468,16 +467,13 @@ export function refundPaymentRecord(paymentId, reason = 'Customer request / Canc
 export function seedDemoData(userId) {
   if (!userId) return;
 
-  const petsKey = PETS_KEY_PREFIX + userId;
-  const apptsKey = APPOINTMENTS_KEY_PREFIX + userId;
-
   // Initialize Services, Veterinarians, Availability, and Payments
   getStoredServices();
   getStoredVeterinarians();
   getAllDoctorAvailability();
   getPaymentRecords();
 
-  if (typeof localStorage !== 'undefined' && !localStorage.getItem(petsKey)) {
+  if (!Array.isArray(clinicStore.petsByUser[userId]) || clinicStore.petsByUser[userId].length === 0) {
     const demoPets = [
       {
         id: 'pet_buddy_01',
@@ -576,41 +572,20 @@ export function seedDemoData(userId) {
         ]
       }
     ];
-    localStorage.setItem(petsKey, JSON.stringify(demoPets));
+    clinicStore.petsByUser[userId] = demoPets;
+    syncClinicToBackend({ userId, pets: demoPets });
   }
 }
 
-const FRESH_DATA_RESET_FLAG = 'petzy_fresh_data_v3';
-
 export function clearAllPaymentsAndAppointments() {
-  if (typeof localStorage === 'undefined') return;
-  
-  // Wipe payments
-  localStorage.setItem(PAYMENTS_KEY, JSON.stringify([]));
-
-  // Wipe all user appointment stores
-  const keysToRemove = [];
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (key && key.startsWith(APPOINTMENTS_KEY_PREFIX)) {
-      keysToRemove.push(key);
-    }
-  }
-  keysToRemove.forEach(k => {
-    localStorage.removeItem(k);
-  });
+  clinicStore.payments = [];
+  clinicStore.appointmentsByUser = {};
+  syncClinicToBackend({ payments: [], appointments: [] });
 }
 
 export function ensureFreshStart() {
-  if (typeof localStorage === 'undefined') return;
-  if (!localStorage.getItem(FRESH_DATA_RESET_FLAG)) {
-    clearAllPaymentsAndAppointments();
-    localStorage.setItem(FRESH_DATA_RESET_FLAG, 'true');
-  }
+  // No-op: MongoDB is the persistent source of truth
 }
-
-// Auto-run migration to clear fake payments and appointments
-ensureFreshStart();
 
 // ----------------------------------------------------
 // PETS CRUD OPERATIONS
@@ -618,14 +593,7 @@ ensureFreshStart();
 
 export function getUserPets(userId) {
   if (!userId) return [];
-  const key = PETS_KEY_PREFIX + userId;
-  const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
-  if (!raw) return [];
-  try {
-    return JSON.parse(raw);
-  } catch (e) {
-    return [];
-  }
+  return Array.isArray(clinicStore.petsByUser[userId]) ? clinicStore.petsByUser[userId] : [];
 }
 
 export function getUserPetById(userId, petId) {
@@ -649,9 +617,8 @@ export function saveUserPet(userId, petData) {
     pets.push(newPet);
   }
 
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(PETS_KEY_PREFIX + userId, JSON.stringify(pets));
-  }
+  clinicStore.petsByUser[userId] = pets;
+  syncClinicToBackend({ userId, pets });
   return newPet;
 }
 
@@ -659,9 +626,8 @@ export function deleteUserPet(userId, petId) {
   if (!userId) return false;
   const pets = getUserPets(userId);
   const filtered = pets.filter(p => p.id !== petId);
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(PETS_KEY_PREFIX + userId, JSON.stringify(filtered));
-  }
+  clinicStore.petsByUser[userId] = filtered;
+  syncClinicToBackend({ userId, pets: filtered });
   return true;
 }
 
@@ -694,29 +660,15 @@ export function addVaccinationRecord(userId, petId, record) {
 
 export function getAllGlobalAppointments() {
   const allAppts = [];
-  try {
-    if (typeof localStorage !== 'undefined') {
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith(APPOINTMENTS_KEY_PREFIX)) {
-          const userId = key.replace(APPOINTMENTS_KEY_PREFIX, '');
-          const raw = localStorage.getItem(key);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) {
-              parsed.forEach(a => {
-                allAppts.push({
-                  ...a,
-                  userId: a.userId || userId
-                });
-              });
-            }
-          }
-        }
-      }
+  for (const [userId, list] of Object.entries(clinicStore.appointmentsByUser || {})) {
+    if (Array.isArray(list)) {
+      list.forEach(a => {
+        allAppts.push({
+          ...a,
+          userId: a.userId || userId
+        });
+      });
     }
-  } catch (e) {
-    console.error('Error reading global appointments:', e);
   }
   return allAppts;
 }
@@ -857,14 +809,7 @@ export function getAvailableSlotsForDoctorAndDate(doctorNameOrId, dateStr, exclu
 
 export function getUserAppointments(userId) {
   if (!userId) return [];
-  const key = APPOINTMENTS_KEY_PREFIX + userId;
-  const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
-  if (!raw) return [];
-  try {
-    return JSON.parse(raw);
-  } catch (e) {
-    return [];
-  }
+  return Array.isArray(clinicStore.appointmentsByUser[userId]) ? clinicStore.appointmentsByUser[userId] : [];
 }
 
 export function getUserAppointmentById(userId, apptId) {
@@ -897,9 +842,8 @@ export function saveUserAppointment(userId, apptData) {
     appts.unshift(newAppt);
   }
 
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(APPOINTMENTS_KEY_PREFIX + userId, JSON.stringify(appts));
-  }
+  clinicStore.appointmentsByUser[userId] = appts;
+  syncClinicToBackend({ userId, appointments: appts });
   return newAppt;
 }
 
@@ -915,9 +859,8 @@ export function rescheduleUserAppointment(userId, apptId, { date, time, notes })
   appt.status = 'Rescheduled';
   appt.updatedAt = new Date().toISOString();
 
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(APPOINTMENTS_KEY_PREFIX + userId, JSON.stringify(appts));
-  }
+  clinicStore.appointmentsByUser[userId] = appts;
+  syncClinicToBackend({ userId, appointments: appts });
   return appt;
 }
 
@@ -929,9 +872,8 @@ export function cancelUserAppointment(userId, apptId) {
 
   appt.status = 'Cancelled';
   appt.updatedAt = new Date().toISOString();
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(APPOINTMENTS_KEY_PREFIX + userId, JSON.stringify(appts));
-  }
+  clinicStore.appointmentsByUser[userId] = appts;
+  syncClinicToBackend({ userId, appointments: appts });
   return true;
 }
 
@@ -941,36 +883,25 @@ export function cancelUserAppointment(userId, apptId) {
 
 export function updateAppointmentStatusByAdmin(apptId, newStatus, optionsOrDiagnosis = null, notes = null) {
   let updatedAppt = null;
-  try {
-    if (typeof localStorage !== 'undefined') {
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith(APPOINTMENTS_KEY_PREFIX)) {
-          const raw = localStorage.getItem(key);
-          if (raw) {
-            const appts = JSON.parse(raw);
-            const target = appts.find(a => a.id === apptId);
-            if (target) {
-              target.status = newStatus;
-              if (typeof optionsOrDiagnosis === 'object' && optionsOrDiagnosis !== null) {
-                if (optionsOrDiagnosis.diagnosisSummary !== undefined) target.diagnosisSummary = optionsOrDiagnosis.diagnosisSummary;
-                if (optionsOrDiagnosis.paymentStatus !== undefined) target.paymentStatus = optionsOrDiagnosis.paymentStatus;
-                if (optionsOrDiagnosis.notes !== undefined) target.notes = optionsOrDiagnosis.notes;
-              } else {
-                if (optionsOrDiagnosis !== null) target.diagnosisSummary = optionsOrDiagnosis;
-                if (notes !== null) target.notes = notes;
-              }
-              target.updatedAt = new Date().toISOString();
-              localStorage.setItem(key, JSON.stringify(appts));
-              updatedAppt = target;
-              break;
-            }
-          }
-        }
+  for (const [userId, appts] of Object.entries(clinicStore.appointmentsByUser || {})) {
+    if (!Array.isArray(appts)) continue;
+    const target = appts.find(a => a.id === apptId);
+    if (target) {
+      target.status = newStatus;
+      if (typeof optionsOrDiagnosis === 'object' && optionsOrDiagnosis !== null) {
+        if (optionsOrDiagnosis.diagnosisSummary !== undefined) target.diagnosisSummary = optionsOrDiagnosis.diagnosisSummary;
+        if (optionsOrDiagnosis.paymentStatus !== undefined) target.paymentStatus = optionsOrDiagnosis.paymentStatus;
+        if (optionsOrDiagnosis.notes !== undefined) target.notes = optionsOrDiagnosis.notes;
+      } else {
+        if (optionsOrDiagnosis !== null) target.diagnosisSummary = optionsOrDiagnosis;
+        if (notes !== null) target.notes = notes;
       }
+      target.updatedAt = new Date().toISOString();
+      clinicStore.appointmentsByUser[userId] = appts;
+      syncClinicToBackend({ userId, appointments: appts });
+      updatedAppt = target;
+      break;
     }
-  } catch (e) {
-    console.error('Error updating appointment status by admin:', e);
   }
   return updatedAppt;
 }

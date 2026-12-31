@@ -1,5 +1,5 @@
 /* PETZY Razorpay Checkout Service */
-import { getCurrentUser, getAuthSessionToken, establishBackendSession } from './auth.js';
+import { ensureCsrfToken } from './auth.js';
 
 let razorpayScriptPromise = null;
 
@@ -31,15 +31,10 @@ function loadRazorpayScript() {
 }
 
 async function getSessionHeaders() {
-  const user = getCurrentUser();
-  let token = getAuthSessionToken();
-  if (user && (!token || !token.includes('.'))) {
-    await establishBackendSession(user);
-    token = getAuthSessionToken();
-  }
+  const csrf = await ensureCsrfToken();
   return {
     'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {})
+    ...(csrf ? { 'X-CSRF-Token': csrf } : {})
   };
 }
 
@@ -72,8 +67,6 @@ export async function openRazorpayCheckout({
     }
 
     const RazorpayConstructor = await loadRazorpayScript();
-    const user = getCurrentUser();
-
     const options = {
       key: orderData.keyId,
       amount: orderData.amount,
@@ -82,8 +75,8 @@ export async function openRazorpayCheckout({
       description,
       order_id: orderData.orderId,
       prefill: {
-        name: prefill.name || user?.name || '',
-        email: prefill.email || user?.email || '',
+        name: prefill.name || '',
+        email: prefill.email || '',
         contact: prefill.contact || ''
       },
       notes,

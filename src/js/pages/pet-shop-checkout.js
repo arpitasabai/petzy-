@@ -254,27 +254,6 @@ export async function setupCheckoutPageEvents() {
                   <span>Pay when your pet essentials arrive</span>
                 </div>
               </label>
-              <label class="checkout-option-tile ${checkoutState.paymentMethod === 'upi' ? 'selected' : ''}">
-                <input type="radio" name="payment-method" value="upi" ${checkoutState.paymentMethod === 'upi' ? 'checked' : ''}>
-                <div>
-                  <strong>UPI (GPay / PhonePe / Paytm)</strong>
-                  <span>Instant verified online payment</span>
-                </div>
-              </label>
-              <label class="checkout-option-tile ${checkoutState.paymentMethod === 'card' ? 'selected' : ''}">
-                <input type="radio" name="payment-method" value="card" ${checkoutState.paymentMethod === 'card' ? 'checked' : ''}>
-                <div>
-                  <strong>Credit / Debit Card</strong>
-                  <span>Visa, Mastercard &amp; RuPay</span>
-                </div>
-              </label>
-              <label class="checkout-option-tile ${checkoutState.paymentMethod === 'netbanking' ? 'selected' : ''}">
-                <input type="radio" name="payment-method" value="netbanking" ${checkoutState.paymentMethod === 'netbanking' ? 'checked' : ''}>
-                <div>
-                  <strong>Net Banking</strong>
-                  <span>All major Indian banks</span>
-                </div>
-              </label>
             </div>
           </div>
         </div>

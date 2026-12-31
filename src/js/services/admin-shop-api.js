@@ -1,15 +1,11 @@
 /* PETZY Admin E-Commerce API Client Service */
-import { getCurrentUser, getAuthSessionToken, establishBackendSession } from './auth.js';
+import { ensureCsrfToken } from './auth.js';
 
 async function adminHeaders(extra = {}) {
-  const user = getCurrentUser();
-  if (user && !getAuthSessionToken()) {
-    await establishBackendSession(user);
-  }
-  const token = getAuthSessionToken();
+  const csrf = await ensureCsrfToken();
   return {
     ...extra,
-    ...(token ? { Authorization: `Bearer ${token}` } : {})
+    ...(csrf ? { 'X-CSRF-Token': csrf } : {})
   };
 }
 

@@ -1,5 +1,5 @@
 /* PETZY Customer Registration View (Milestone 2) */
-import { registerUser, loginAsDemoUser, getCurrentUser } from '../services/auth.js';
+import { registerUserRemote, loginAsDemoUser, getCurrentUser } from '../services/auth.js';
 import { completePendingCartAction } from '../services/shop-state.js';
 import { showToast } from '../components/toast.js';
 import { renderBackButton } from '../components/back-button.js';
@@ -141,7 +141,7 @@ export function setupRegisterEvents() {
     }
 
     try {
-      const newUser = registerUser({ name, email, phone, password: pwd });
+      const newUser = await registerUserRemote({ name, email, phone, password: pwd });
       showToast(`Welcome to PETZY, ${newUser.name}! Your patient account is created.`, 'sage', 'fa-solid fa-circle-check');
       const pendingReturn = await completePendingCartAction();
       setTimeout(() => {

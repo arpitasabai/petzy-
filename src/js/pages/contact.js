@@ -3,7 +3,7 @@ import { siteData } from '../data.js';
 import { showToast } from '../components/toast.js';
 import { renderBackButton } from '../components/back-button.js';
 import { renderIntlPhoneInput, getIntlPhoneValue } from '../components/phone-input.js';
-import { getCurrentUser, getAuthSessionToken, establishBackendSession } from '../services/auth.js';
+import { ensureCsrfToken } from '../services/auth.js';
 
 export function renderContact() {
   const user = getCurrentUser();
@@ -175,17 +175,16 @@ export function setupContactEvents() {
     }
 
     try {
-      const user = getCurrentUser();
-      let token = getAuthSessionToken();
-      if (user && !token) {
-        token = await establishBackendSession(user);
-      }
-      const headers = { 'Content-Type': 'application/json' };
-      if (token) headers.Authorization = `Bearer ${token}`;
+      const csrf = await ensureCsrfToken();
+      const headers = {
+        'Content-Type': 'application/json',
+        ...(csrf ? { 'X-CSRF-Token': csrf } : {})
+      };
 
       const res = await fetch('/api/enquiries', {
         method: 'POST',
         headers,
+        credentials: 'same-origin',
         body: JSON.stringify({
           customerName,
           email,

@@ -1,5 +1,5 @@
 /* PETZY Login View (Veterinary Platform - Customer & Admin) */
-import { loginUser, loginAsDemoUser, loginAsAdmin, getCurrentUser, isAdmin, getRememberedEmail } from '../services/auth.js';
+import { loginUserRemote, loginAsDemoUser, loginAsAdmin, getCurrentUser, isAdmin, getRememberedEmail } from '../services/auth.js';
 import { completePendingCartAction } from '../services/shop-state.js';
 import { showToast } from '../components/toast.js';
 import { renderBackButton } from '../components/back-button.js';
@@ -101,7 +101,7 @@ export function setupLoginEvents() {
     }
 
     try {
-      const user = loginUser(email, password, rememberMe);
+      const user = await loginUserRemote(email, password, rememberMe);
       const isAdm = user.role === 'admin' || user.email.toLowerCase() === 'admin@petzy.com';
       showToast(`Welcome back, ${user.name}! Signed in successfully.`, 'sage', 'fa-solid fa-circle-check');
       const pendingReturn = await completePendingCartAction();

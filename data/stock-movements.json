@@ -1,5 +1,27 @@
 [
   {
+    "id": "STK-1798694716688-3ea2",
+    "productId": "rc-mini-adult-2kg",
+    "productName": "Mini Adult Dry Dog Food",
+    "previousStock": 12,
+    "change": -1,
+    "newStock": 11,
+    "reason": "Order Placed (ORD-71667346)",
+    "actor": "yogesh.trendzup@gmail.com",
+    "timestamp": 1798694716688
+  },
+  {
+    "id": "STK-1798694716675-c915",
+    "productId": "whiskas-ocean-fish-1200g",
+    "productName": "Adult Ocean Fish Dry Cat Food",
+    "previousStock": 19,
+    "change": -1,
+    "newStock": 18,
+    "reason": "Order Placed (ORD-71667346)",
+    "actor": "yogesh.trendzup@gmail.com",
+    "timestamp": 1798694716675
+  },
+  {
     "id": "STK-1798623248189-5cdc",
     "productId": "drools-focus-adult-1200g",
     "productName": "Focus Super Premium Adult Dog Food",
