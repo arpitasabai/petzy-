@@ -2,21 +2,29 @@
 import { getCurrentUser, getCsrfToken, ensureCsrfToken } from './auth.js';
 import { showToast } from '../components/toast.js';
 
-const CART_CACHE_KEY_PREFIX = 'petzy_shop_cart_cache_';
-const WISHLIST_CACHE_KEY_PREFIX = 'petzy_shop_wishlist_cache_';
 const PENDING_CART_KEY = 'petzy_pending_cart_action';
+const wishlistMemoryByUser = {};
+const cartMemoryByUser = {};
+
+function cleanupLegacyShopLocalStorage() {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    const toDelete = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith('petzy_shop_cart_cache_') || k.startsWith('petzy_shop_wishlist_cache_'))) {
+        toDelete.push(k);
+      }
+    }
+    toDelete.forEach((k) => localStorage.removeItem(k));
+  } catch (_) {}
+}
+
+cleanupLegacyShopLocalStorage();
 
 function getAccountScope() {
   const user = getCurrentUser();
   return user && user.id ? user.id : 'guest';
-}
-
-function getCartCacheKey() {
-  return `${CART_CACHE_KEY_PREFIX}${getAccountScope()}`;
-}
-
-function getWishlistCacheKey() {
-  return `${WISHLIST_CACHE_KEY_PREFIX}${getAccountScope()}`;
 }
 
 function getAuthHeaders(extra = {}) {
@@ -48,30 +56,18 @@ function emitShopStateChange() {
   }
 }
 
-/* ---------------- WISHLIST (AUTHENTICATED BACKEND DB) ---------------- */
+/* ---------------- WISHLIST (AUTHENTICATED MONGODB BACKEND) ---------------- */
 export function getWishlistIds() {
   if (!getCurrentUser()) return [];
-  try {
-    if (typeof localStorage !== 'undefined') {
-      const raw = localStorage.getItem(getWishlistCacheKey());
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : [];
-      }
-    }
-  } catch (_) {}
-  return [];
+  const ids = wishlistMemoryByUser[getAccountScope()];
+  return Array.isArray(ids) ? ids : [];
 }
 
 function saveWishlistCache(ids) {
   if (!getCurrentUser()) return [];
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(getWishlistCacheKey(), JSON.stringify(ids));
-    }
-  } catch (_) {}
+  wishlistMemoryByUser[getAccountScope()] = Array.isArray(ids) ? ids : [];
   emitShopStateChange();
-  return ids;
+  return wishlistMemoryByUser[getAccountScope()];
 }
 
 export function getWishlistCount() {
@@ -228,32 +224,20 @@ export async function completePendingCartAction() {
   return pending.returnHash || '#/pet-shop';
 }
 
-/* ---------------- AUTHENTICATED BACKEND CART ---------------- */
+/* ---------------- AUTHENTICATED MONGODB CART ---------------- */
 export function getCartItems() {
   const user = getCurrentUser();
   if (!user) return [];
-  try {
-    if (typeof localStorage !== 'undefined') {
-      const raw = localStorage.getItem(getCartCacheKey());
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : [];
-      }
-    }
-  } catch (_) {}
-  return [];
+  const items = cartMemoryByUser[getAccountScope()];
+  return Array.isArray(items) ? items : [];
 }
 
 function saveCartCache(items) {
   const user = getCurrentUser();
   if (!user) return [];
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(getCartCacheKey(), JSON.stringify(items));
-    }
-  } catch (_) {}
+  cartMemoryByUser[getAccountScope()] = Array.isArray(items) ? items : [];
   emitShopStateChange();
-  return items;
+  return cartMemoryByUser[getAccountScope()];
 }
 
 export function getCartCount() {

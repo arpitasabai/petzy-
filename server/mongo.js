@@ -61,9 +61,16 @@ export async function getMongoDb() {
   return globalThis.__petzyMongoPromise;
 }
 
-export async function loadAllStoreDocs() {
+export async function requireMongoDb() {
   const db = await getMongoDb();
-  if (!db) return null;
+  if (!db) {
+    throw new Error('MongoDB database is unavailable. Check MONGODB_URI and network connectivity.');
+  }
+  return db;
+}
+
+export async function loadAllStoreDocs() {
+  const db = await requireMongoDb();
   const docs = await db.collection(STORE_COLLECTION).find({}).toArray();
   const map = {};
   for (const doc of docs) {
@@ -75,8 +82,7 @@ export async function loadAllStoreDocs() {
 }
 
 export async function saveStoreDoc(key, data) {
-  const db = await getMongoDb();
-  if (!db) return false;
+  const db = await requireMongoDb();
   await db.collection(STORE_COLLECTION).updateOne(
     { _id: String(key) },
     { $set: { data, updatedAt: Date.now() } },

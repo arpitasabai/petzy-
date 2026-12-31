@@ -38,6 +38,14 @@ let mongoHydrated = false;
 let mongoHydratePromise = null;
 const pendingMongoWrites = new Set();
 
+class MongoUnavailableError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'MongoUnavailableError';
+    this.statusCode = 503;
+  }
+}
+
 async function ensureMongoHydrated() {
   if (mongoHydrated) return;
   if (!mongoHydratePromise) {
@@ -48,10 +56,24 @@ async function ensureMongoHydrated() {
           for (const [k, v] of Object.entries(docs)) {
             if (v !== undefined) mongoMemoryCache[k] = v;
           }
+          // One-time initial seed of catalog/coupons into MongoDB if empty
+          const seedKeys = ['products', 'categories', 'coupons'];
+          for (const key of seedKeys) {
+            if (mongoMemoryCache[key] === undefined && DB_PATHS[key] && fs.existsSync(DB_PATHS[key])) {
+              try {
+                const seedVal = JSON.parse(fs.readFileSync(DB_PATHS[key], 'utf-8'));
+                mongoMemoryCache[key] = seedVal;
+                await saveStoreDoc(key, seedVal);
+              } catch {
+                // ignore seed parse error
+              }
+            }
+          }
           mongoHydrated = true;
         }
       } catch (err) {
         console.error('[PETZY MongoDB] Hydration error:', err.message);
+        throw new MongoUnavailableError('Database unavailable. Unable to connect to MongoDB.');
       } finally {
         mongoHydratePromise = null;
       }
@@ -63,54 +85,23 @@ async function ensureMongoHydrated() {
 async function flushMongoWrites() {
   if (pendingMongoWrites.size === 0) return;
   const tasks = Array.from(pendingMongoWrites);
-  await Promise.allSettled(tasks);
-}
-
-function ensureJsonFile(filePath, defaultVal) {
-  if (!fs.existsSync(filePath)) {
-    fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    if (IS_VERCEL) {
-      const bundled = path.join(BUNDLED_DATA_DIR, path.basename(filePath));
-      if (fs.existsSync(bundled)) {
-        fs.copyFileSync(bundled, filePath);
-        return;
-      }
-    }
-    fs.writeFileSync(filePath, JSON.stringify(defaultVal, null, 2), 'utf-8');
-  }
+  await Promise.all(tasks);
 }
 
 function readDb(key, defaultVal = []) {
   if (mongoMemoryCache[key] !== undefined) {
     return mongoMemoryCache[key];
   }
-  const filePath = DB_PATHS[key];
-  if (filePath) {
-    ensureJsonFile(filePath, defaultVal);
-    try {
-      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
-      mongoMemoryCache[key] = parsed;
-      return parsed;
-    } catch {
-      return defaultVal;
-    }
-  }
   return defaultVal;
 }
 
 function writeDb(key, data) {
   mongoMemoryCache[key] = data;
-  const filePath = DB_PATHS[key];
-  if (filePath && !IS_VERCEL) {
-    try {
-      ensureJsonFile(filePath, data);
-      fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf-8');
-    } catch {
-      // ignore local fs write errors when MongoDB is primary
-    }
-  }
   const p = saveStoreDoc(key, data)
-    .catch((err) => console.error(`[PETZY MongoDB] Save error (${key}):`, err.message))
+    .catch((err) => {
+      console.error(`[PETZY MongoDB] Save error (${key}):`, err.message);
+      throw new MongoUnavailableError('Failed to persist data to MongoDB.');
+    })
     .finally(() => pendingMongoWrites.delete(p));
   pendingMongoWrites.add(p);
 }
@@ -2477,6 +2468,7 @@ export async function handlePetzyApiRequest(req, res, next) {
 
         enquiries.unshift(newEnquiry);
         writeDb('enquiries', enquiries);
+        await flushMongoWrites();
 
         const { internalNotes, ...publicSafe } = newEnquiry;
         return sendJson(res, 201, { enquiry: publicSafe });
@@ -2494,7 +2486,7 @@ export async function handlePetzyApiRequest(req, res, next) {
 
       return sendJson(res, 404, { error: 'API endpoint not found' });
     } catch (err) {
-      return sendJson(res, 500, { error: err.message || 'Internal server error' });
+      return sendJson(res, err?.statusCode || 500, { error: err.message || 'Internal server error' });
     }
 }
 

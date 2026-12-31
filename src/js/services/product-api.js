@@ -1,34 +1,20 @@
-/* PETZY Backend Product API Client Service (Milestone 4) */
+/* PETZY Backend Product API Client Service (MongoDB-backed) */
 
 const API_BASE = '/api/products';
-const CACHE_KEY = 'petzy_products_api_cache_v1';
-
 let memoryCache = null;
 
+try {
+  if (typeof localStorage !== 'undefined') {
+    localStorage.removeItem('petzy_products_api_cache_v1');
+  }
+} catch (_) {}
+
 function saveCache(products) {
-  memoryCache = products;
-  try {
-    if (typeof localStorage !== 'undefined' && Array.isArray(products)) {
-      localStorage.setItem(CACHE_KEY, JSON.stringify(products));
-    }
-  } catch (_) {}
+  memoryCache = Array.isArray(products) ? products : [];
 }
 
 export function getCachedProducts() {
-  if (Array.isArray(memoryCache)) return memoryCache;
-  try {
-    if (typeof localStorage !== 'undefined') {
-      const raw = localStorage.getItem(CACHE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          memoryCache = parsed;
-          return parsed;
-        }
-      }
-    }
-  } catch (_) {}
-  return [];
+  return Array.isArray(memoryCache) ? memoryCache : [];
 }
 
 /**
