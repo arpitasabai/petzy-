@@ -210,12 +210,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.5rem;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
   margin-bottom: 0.5rem;
 }
 
 .dashboard-mobile-toggle-btn {
   display: none;
+  flex-shrink: 0;
   width: 42px;
   height: 42px;
   border-radius: var(--radius-md);
@@ -1432,9 +1434,9 @@
 
   .dashboard-sidebar {
     position: fixed;
-    top: 84px;
+    top: 68px;
     left: -280px;
-    height: calc(100vh - 84px);
+    height: calc(100vh - 68px);
     box-shadow: var(--shadow-xl);
     transition: left var(--transition-normal);
   }
@@ -1447,8 +1449,33 @@
     display: flex;
   }
 
+  .dashboard-topbar {
+    gap: 0.75rem;
+  }
+
+  .dashboard-topbar-title {
+    flex: 1 1 180px;
+    min-width: 0;
+  }
+
+  .dashboard-topbar-title h1 {
+    font-size: 1.4rem;
+  }
+
+  .dashboard-topbar-actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .dashboard-date-badge {
+    font-size: 0.8rem;
+    padding: 0.45rem 0.85rem;
+  }
+
   .dashboard-main {
-    padding: 1.5rem 1rem 3rem;
+    padding: 1.25rem 1rem 3rem;
   }
 
   .dashboard-welcome-banner {
